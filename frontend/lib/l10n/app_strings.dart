@@ -276,6 +276,14 @@ class S {
           'Pega aquí el modelo entrenado como proyecto/versión y actívalo.',
         ];
 
+  String get adminAdminsTitle => _en ? 'Administrators' : 'Administradores';
+  String get adminAdminsHint => _en
+      ? 'Only you (system owner) can add or remove administrators. The person must register first.'
+      : 'Solo tú (dueño del sistema) puedes agregar o quitar administradores. La persona debe registrarse primero.';
+  String get adminAddAdmin => _en ? 'Make admin' : 'Hacer administrador';
+  String get adminOwner => _en ? 'Owner' : 'Dueño';
+  String get adminRemove => _en ? 'Remove admin' : 'Quitar administrador';
+
   String sampleLabel(String key) {
     const en = {
       'fresh_wound': 'Fresh open wound',

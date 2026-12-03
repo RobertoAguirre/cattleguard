@@ -665,7 +665,99 @@ class _ModelTabState extends State<_ModelTab> {
             ),
           ),
         ),
+        if (o['isOwner'] == true) ...[
+          const SizedBox(height: 16),
+          const _AdminsCard(),
+        ],
       ],
+    );
+  }
+}
+
+/// Gestión de administradores (solo visible para el dueño)
+class _AdminsCard extends StatefulWidget {
+  const _AdminsCard();
+
+  @override
+  State<_AdminsCard> createState() => _AdminsCardState();
+}
+
+class _AdminsCardState extends State<_AdminsCard> {
+  final _email = TextEditingController();
+  List<dynamic> _admins = [];
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final res = await ApiService.adminList();
+    if (!mounted) return;
+    setState(() => _admins = res['admins'] as List<dynamic>? ?? []);
+  }
+
+  Future<void> _run(Future<Map<String, dynamic>> Function() action) async {
+    final s = S.of(context);
+    setState(() => _saving = true);
+    final res = await action();
+    if (!mounted) return;
+    setState(() => _saving = false);
+    _snack(context, res['success'] == true ? s.adminSaved : (res['message'] as String? ?? s.adminError));
+    if (res['success'] == true) _email.clear();
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.adminAdminsTitle, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            Text(s.adminAdminsHint, style: const TextStyle(fontSize: 13, color: CG.muted)),
+            const SizedBox(height: 8),
+            for (final a in _admins.cast<Map<String, dynamic>>())
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(a['isOwner'] == true ? Icons.verified_user : Icons.person_outline, color: CG.field),
+                title: Text(a['name'] as String? ?? ''),
+                subtitle: Text(a['email'] as String? ?? ''),
+                trailing: a['isOwner'] == true
+                    ? Chip(label: Text(s.adminOwner))
+                    : IconButton(
+                        tooltip: s.adminRemove,
+                        icon: const Icon(Icons.person_remove_outlined),
+                        onPressed: _saving ? null : () => _run(() => ApiService.adminRemove(a['_id'] as String)),
+                      ),
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(labelText: 'Email'),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _saving ? null : () => _run(() => ApiService.adminAdd(_email.text.trim())),
+              icon: const Icon(Icons.person_add_alt),
+              label: Text(s.adminAddAdmin),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

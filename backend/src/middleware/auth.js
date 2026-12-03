@@ -50,6 +50,25 @@ export async function optionalAuth(req, res, next) {
   }
 }
 
+// Dueño del sistema: único que puede nombrar o quitar administradores.
+// Debe tener además rol admin (asignado con scripts/make-admin.js), porque el registro no verifica correos.
+export const OWNER_EMAIL = (process.env.OWNER_EMAIL || 'roberto.aguirre.rodriguez@gmail.com').toLowerCase();
+
+export const isOwner = (user) => user?.role === 'admin' && user?.email === OWNER_EMAIL;
+
+/**
+ * Usar después de protect + requireAdmin: solo deja pasar al dueño
+ */
+export function requireOwner(req, res, next) {
+  if (!isOwner(req.user)) {
+    return res.status(403).json({
+      success: false,
+      message: 'Solo el dueño del sistema puede administrar administradores'
+    });
+  }
+  next();
+}
+
 /**
  * Usar después de protect: solo deja pasar usuarios con rol admin
  */

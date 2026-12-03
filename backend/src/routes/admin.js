@@ -7,7 +7,8 @@ import axios from 'axios';
 import Scan from '../models/Scan.js';
 import Setting from '../models/Setting.js';
 import TrainingSample, { SAMPLE_LABELS, BODY_REGIONS } from '../models/TrainingSample.js';
-import { protect, requireAdmin } from '../middleware/auth.js';
+import User from '../models/User.js';
+import { protect, requireAdmin, requireOwner, isOwner, OWNER_EMAIL } from '../middleware/auth.js';
 import { uploadImage } from '../utils/cloudinary.js';
 import { checkImageQuality } from '../utils/image_quality.js';
 import { extractVideoFrames, uploadToTrainingDataset, trainingProject } from '../utils/training.js';
@@ -88,6 +89,7 @@ router.get('/overview', async (req, res) => {
       reviews: { ...toObject(reviews), total: reviewedTotal, sentToTraining: sentScanIds.length },
       lesionModel: lesionSetting?.value || null,
       trainingProject,
+      isOwner: isOwner(req.user),
       labels: SAMPLE_LABELS,
       regions: BODY_REGIONS
     });
@@ -287,6 +289,64 @@ router.put('/lesion-model', async (req, res) => {
     res.json({ success: true, lesionModel: model || null });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Error al activar modelo', error: error.message });
+  }
+});
+
+/**
+ * GET /api/admin/admins (solo dueño)
+ */
+router.get('/admins', requireOwner, async (req, res) => {
+  try {
+    const admins = await User.find({ role: 'admin' }).select('name email createdAt').sort({ createdAt: 1 }).lean();
+    res.json({
+      success: true,
+      admins: admins.map(a => ({ ...a, isOwner: a.email === OWNER_EMAIL }))
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error al obtener administradores', error: error.message });
+  }
+});
+
+/**
+ * POST /api/admin/admins (solo dueño)
+ * Body: { email } — el usuario debe estar registrado
+ */
+router.post('/admins', requireOwner, async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').toLowerCase().trim();
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Falta el correo' });
+    }
+    const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { new: true }).select('name email');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'No existe un usuario con ese correo. Debe registrarse primero.' });
+    }
+    res.json({ success: true, admin: user });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error al nombrar administrador', error: error.message });
+  }
+});
+
+/**
+ * DELETE /api/admin/admins/:id (solo dueño) — regresa el usuario a rol rancher
+ */
+router.delete('/admins/:id', requireOwner, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'ID inválido' });
+    }
+    const user = await User.findById(req.params.id);
+    if (!user || user.role !== 'admin') {
+      return res.status(404).json({ success: false, message: 'Administrador no encontrado' });
+    }
+    if (user.email === OWNER_EMAIL) {
+      return res.status(400).json({ success: false, message: 'No se puede quitar al dueño del sistema' });
+    }
+    user.role = 'rancher';
+    await user.save();
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error al quitar administrador', error: error.message });
   }
 });
 

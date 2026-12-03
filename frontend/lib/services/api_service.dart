@@ -234,6 +234,25 @@ class ApiService {
     return _parseJson(r);
   }
 
+  static Future<Map<String, dynamic>> adminList() async {
+    final r = await http.get(Uri.parse('$baseUrl/admin/admins'), headers: _headers);
+    return _parseJson(r);
+  }
+
+  static Future<Map<String, dynamic>> adminAdd(String email) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/admin/admins'),
+      headers: _headers,
+      body: jsonEncode({'email': email}),
+    );
+    return _parseJson(r);
+  }
+
+  static Future<Map<String, dynamic>> adminRemove(String id) async {
+    final r = await http.delete(Uri.parse('$baseUrl/admin/admins/$id'), headers: _headers);
+    return _parseJson(r);
+  }
+
   static Map<String, dynamic> _parseJson(http.Response r) {
     final body = r.body;
     if (body.isEmpty) return {'_status': r.statusCode};

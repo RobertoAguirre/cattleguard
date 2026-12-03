@@ -1,16 +1,12 @@
-// Uso: node scripts/make-admin.js correo@dominio.com
-// Asigna el rol admin a un usuario ya registrado.
+// Uso: node scripts/make-admin.js
+// Asigna el rol admin al dueño del sistema (OWNER_EMAIL), que debe estar registrado.
+// Los demás administradores los nombra el dueño desde la app.
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import User from '../src/models/User.js';
-
-const email = (process.argv[2] || '').toLowerCase().trim();
-if (!email) {
-  console.error('Uso: node scripts/make-admin.js correo@dominio.com');
-  process.exit(1);
-}
+import { OWNER_EMAIL } from '../src/middleware/auth.js';
 
 await mongoose.connect(process.env.MONGODB_URI);
-const user = await User.findOneAndUpdate({ email }, { role: 'admin' }, { new: true });
-console.log(user ? `✅ ${user.email} ahora es admin` : `❌ No existe un usuario con ${email}. Regístralo primero en la app.`);
+const user = await User.findOneAndUpdate({ email: OWNER_EMAIL }, { role: 'admin' }, { new: true });
+console.log(user ? `✅ ${user.email} ahora es admin (dueño)` : `❌ No existe un usuario con ${OWNER_EMAIL}. Regístralo primero en la app.`);
 await mongoose.disconnect();
