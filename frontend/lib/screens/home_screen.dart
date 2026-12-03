@@ -3,6 +3,7 @@ import 'package:http/http.dart' as http;
 import '../l10n/app_strings.dart';
 import '../services/api_service.dart';
 import '../widgets/language_toggle.dart';
+import 'admin_screen.dart';
 import 'login_screen.dart';
 import 'upload_screen.dart';
 import 'scan_result_screen.dart';
@@ -18,11 +19,19 @@ class _HomeScreenState extends State<HomeScreen> {
   List<dynamic> _scans = [];
   bool _loading = true;
   String? _error;
+  bool _isAdmin = false;
 
   @override
   void initState() {
     super.initState();
     _loadScans();
+    _loadRole();
+  }
+
+  Future<void> _loadRole() async {
+    final res = await ApiService.me();
+    if (!mounted) return;
+    setState(() => _isAdmin = res['user']?['role'] == 'admin');
   }
 
   Future<void> _loadScans() async {
@@ -90,6 +99,14 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('CattleGuard'),
         actions: [
           const LanguageToggle(compact: true),
+          if (_isAdmin)
+            IconButton(
+              tooltip: s.adminTitle,
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AdminScreen()),
+              ),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: _loading ? null : _loadScans,
@@ -204,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           final scan = _scans[i] as Map<String, dynamic>;
                           final summary = scan['aiResults']?['combined']
                               ?['summary'] as Map<String, dynamic>?;
-                          final status = summary?['statusLabel'] ?? '—';
+                          final status = summary?['headline'] ?? summary?['statusLabel'] ?? '—';
                           final message = summary?['message'] ?? '';
                           final statusColor = _statusColor(summary?['status']);
                           return Card(

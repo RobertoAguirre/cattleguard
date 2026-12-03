@@ -45,7 +45,8 @@ router.post('/register', async (req, res) => {
       email: email.toLowerCase(),
       password,
       phone,
-      role: role || 'rancher',
+      // El rol admin nunca se asigna desde el registro (ver scripts/make-admin.js)
+      role: role === 'vet' ? 'vet' : 'rancher',
       ranch: ranch || {}
     });
 

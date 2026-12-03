@@ -149,6 +149,91 @@ class ApiService {
     return _parseJson(r);
   }
 
+  // ---------- Administración ----------
+
+  static Future<Map<String, dynamic>> adminOverview() async {
+    final r = await http.get(Uri.parse('$baseUrl/admin/overview'), headers: _headers);
+    return _parseJson(r);
+  }
+
+  static Future<Map<String, dynamic>> adminSamples() async {
+    final r = await http.get(Uri.parse('$baseUrl/admin/samples'), headers: _headers);
+    return _parseJson(r);
+  }
+
+  /// POST /api/admin/samples (multipart: images[], video, label, bodyRegion, notes, everySeconds)
+  static Future<Map<String, dynamic>> adminUploadSamples({
+    required List<({List<int> bytes, String name})> images,
+    ({List<int> bytes, String name})? video,
+    required String label,
+    required String bodyRegion,
+    String? notes,
+    int everySeconds = 2,
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/admin/samples'));
+    request.headers['Authorization'] = 'Bearer $_token';
+    request.headers['Accept'] = 'application/json';
+    request.fields['label'] = label;
+    request.fields['bodyRegion'] = bodyRegion;
+    request.fields['everySeconds'] = '$everySeconds';
+    if (notes != null && notes.isNotEmpty) request.fields['notes'] = notes;
+    for (final img in images) {
+      request.files.add(http.MultipartFile.fromBytes(
+        'images',
+        img.bytes,
+        filename: img.name,
+        contentType: MediaType('image', 'jpeg'),
+      ));
+    }
+    if (video != null) {
+      request.files.add(http.MultipartFile.fromBytes(
+        'video',
+        video.bytes,
+        filename: video.name,
+        contentType: MediaType('video', 'mp4'),
+      ));
+    }
+    final response = await http.Response.fromStream(await request.send());
+    return _parseJson(response);
+  }
+
+  static Future<Map<String, dynamic>> adminDeleteSample(String id) async {
+    final r = await http.delete(Uri.parse('$baseUrl/admin/samples/$id'), headers: _headers);
+    return _parseJson(r);
+  }
+
+  static Future<String?> adminExportCsv() async {
+    final r = await http.get(Uri.parse('$baseUrl/admin/samples/export'), headers: _headers);
+    return r.statusCode == 200 ? utf8.decode(r.bodyBytes) : null;
+  }
+
+  static Future<Map<String, dynamic>> adminReviewedScans() async {
+    final r = await http.get(Uri.parse('$baseUrl/admin/reviewed-scans'), headers: _headers);
+    return _parseJson(r);
+  }
+
+  static Future<Map<String, dynamic>> adminScanToTraining(
+    String scanId, {
+    required String label,
+    required String bodyRegion,
+  }) async {
+    final r = await http.post(
+      Uri.parse('$baseUrl/admin/scans/$scanId/training'),
+      headers: _headers,
+      body: jsonEncode({'label': label, 'bodyRegion': bodyRegion}),
+    );
+    return _parseJson(r);
+  }
+
+  static Future<Map<String, dynamic>> adminSetLesionModel(String model) async {
+    final r = await http.put(
+      Uri.parse('$baseUrl/admin/lesion-model'),
+      headers: _headers,
+      body: jsonEncode({'model': model}),
+    );
+    return _parseJson(r);
+  }
+
   static Map<String, dynamic> _parseJson(http.Response r) {
     final body = r.body;
     if (body.isEmpty) return {'_status': r.statusCode};

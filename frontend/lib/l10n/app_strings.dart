@@ -184,6 +184,154 @@ class S {
       ? 'AI-assisted result. Does not replace a veterinarian. Consult a professional for a definitive diagnosis.'
       : 'Resultado asistido por IA. No sustituye el criterio de un veterinario. Consulte a un profesional para el diagnóstico definitivo.';
 
+  // Resultado en lenguaje simple
+  String get whatToDoNow => _en ? 'What to do now' : 'Qué hacer ahora';
+  String get whatWeFound => _en ? 'What we found' : 'Lo que encontramos';
+  String get whatWeSaw => _en ? 'What we saw' : 'Lo que vimos';
+  String get whatToDo => _en ? 'What to do' : 'Qué hacer';
+  String get technicalDetails =>
+      _en ? 'Technical details' : 'Detalle técnico';
+  String certainty(String level, int percent) {
+    final word = switch (level) {
+      'high' => _en ? 'High' : 'Alta',
+      'medium' => _en ? 'Medium' : 'Media',
+      _ => _en ? 'Low' : 'Baja',
+    };
+    return _en ? 'Certainty: $word ($percent%)' : 'Certeza: $word ($percent%)';
+  }
+
+  // Administración
+  String get adminTitle => _en ? 'Administration' : 'Administración';
+  String get adminTabSamples => _en ? 'Samples' : 'Muestras';
+  String get adminTabReviewed => _en ? 'Reviewed' : 'Revisados';
+  String get adminTabModel => _en ? 'Model' : 'Modelo';
+  String get adminUploadTitle =>
+      _en ? 'Add training samples' : 'Agregar muestras de entrenamiento';
+  String get adminUploadHint => _en
+      ? 'Upload photos or a short video of cattle. From videos we keep one sharp frame every few seconds.'
+      : 'Sube fotos o un video corto del ganado. Del video guardamos un cuadro nítido cada pocos segundos.';
+  String get adminLabel => _en ? 'What does it show?' : '¿Qué muestra?';
+  String get adminRegion => _en ? 'Body area' : 'Zona del cuerpo';
+  String get adminPickImages => _en ? 'Choose photos' : 'Elegir fotos';
+  String get adminPickVideo => _en ? 'Choose video' : 'Elegir video';
+  String adminImagesPicked(int n) =>
+      _en ? '$n photo(s) selected' : '$n foto(s) seleccionada(s)';
+  String adminFrameEvery(int s) =>
+      _en ? 'One frame every $s s' : 'Un cuadro cada $s s';
+  String get adminUpload => _en ? 'Save samples' : 'Guardar muestras';
+  String adminUploaded(int n, int skipped) => _en
+      ? '$n sample(s) saved${skipped > 0 ? ', $skipped blurry frame(s) skipped' : ''}'
+      : '$n muestra(s) guardada(s)${skipped > 0 ? ', $skipped cuadro(s) borroso(s) descartado(s)' : ''}';
+  String get adminNothingPicked =>
+      _en ? 'Choose photos or a video first' : 'Primero elige fotos o un video';
+  String adminSamplesTotal(int n) =>
+      _en ? '$n samples in the dataset' : '$n muestras en el dataset';
+  String get adminRecent => _en ? 'Recent samples' : 'Muestras recientes';
+  String get adminDeleteSample => _en ? 'Delete sample' : 'Borrar muestra';
+  String get adminNoReviewed => _en
+      ? 'No reviewed scans yet. Reviews are made from each scan result.'
+      : 'Aún no hay escaneos revisados. Las revisiones se hacen desde el resultado de cada escaneo.';
+  String get adminSendToTraining =>
+      _en ? 'Send to training' : 'Enviar a entrenamiento';
+  String get adminInTraining => _en ? 'In training' : 'En entrenamiento';
+  String get adminSend => _en ? 'Send' : 'Enviar';
+  String get cancel => _en ? 'Cancel' : 'Cancelar';
+  String get adminSaved => _en ? 'Saved' : 'Guardado';
+  String get adminError => _en ? 'Something went wrong' : 'Algo salió mal';
+  String get adminActiveModel =>
+      _en ? 'Active lesion model' : 'Modelo de lesiones activo';
+  String get adminDefaultModel => _en
+      ? 'Generic wound model (Roboflow Universe). Its findings are never marked critical.'
+      : 'Modelo genérico de heridas (Roboflow Universe). Sus hallazgos nunca se marcan como críticos.';
+  String get adminModelField =>
+      _en ? 'Trained model (project/version)' : 'Modelo entrenado (proyecto/versión)';
+  String get adminActivate => _en ? 'Activate' : 'Activar';
+  String get adminUseDefault =>
+      _en ? 'Back to default model' : 'Volver al modelo por defecto';
+  String get adminExport => _en ? 'Export dataset (CSV)' : 'Exportar dataset (CSV)';
+  String get adminCopy => _en ? 'Copy' : 'Copiar';
+  String get adminCopied => _en ? 'Copied' : 'Copiado';
+  String adminSyncStatus(String? project) => project == null
+      ? (_en
+          ? 'Samples are stored in CattleGuard. Roboflow sync is off (no training project configured).'
+          : 'Las muestras se guardan en CattleGuard. La sincronización con Roboflow está apagada (sin proyecto de entrenamiento).')
+      : (_en
+          ? 'Samples are also sent to Roboflow project: $project'
+          : 'Las muestras también se envían al proyecto de Roboflow: $project');
+  String get adminRetrainTitle =>
+      _en ? 'How to retrain' : 'Cómo reentrenar';
+  List<String> get adminRetrainSteps => _en
+      ? [
+          'Collect samples here: photos, videos and reviewed scans.',
+          'Export the CSV (or use the Roboflow project if configured).',
+          'Label the lesions in Roboflow Annotate (SAM 3 auto-label speeds this up).',
+          'Train a new version (RF-DETR or YOLO26) in Roboflow.',
+          'Paste the trained model as project/version here and activate it.',
+        ]
+      : [
+          'Junta muestras aquí: fotos, videos y escaneos revisados.',
+          'Exporta el CSV (o usa el proyecto de Roboflow si está configurado).',
+          'Marca las lesiones en Roboflow Annotate (el auto-etiquetado SAM 3 lo acelera).',
+          'Entrena una nueva versión (RF-DETR o YOLO26) en Roboflow.',
+          'Pega aquí el modelo entrenado como proyecto/versión y actívalo.',
+        ];
+
+  String sampleLabel(String key) {
+    const en = {
+      'fresh_wound': 'Fresh open wound',
+      'myiasis_suspect': 'Possible screwworm',
+      'larvae_visible': 'Visible larvae',
+      'healed_scar': 'Healed scar',
+      'healthy_skin': 'Healthy skin',
+      'lumpy_skin': 'Lumpy skin',
+      'other': 'Other',
+    };
+    const es = {
+      'fresh_wound': 'Herida abierta reciente',
+      'myiasis_suspect': 'Posible gusano barrenador',
+      'larvae_visible': 'Larvas visibles',
+      'healed_scar': 'Cicatriz sanada',
+      'healthy_skin': 'Piel sana',
+      'lumpy_skin': 'Dermatosis nodular',
+      'other': 'Otro',
+    };
+    return (_en ? en : es)[key] ?? key;
+  }
+
+  String regionLabel(String key) {
+    const en = {
+      'navel': 'Navel',
+      'ear': 'Ear',
+      'head': 'Head',
+      'neck_back': 'Neck / back',
+      'flank': 'Flank',
+      'legs_hooves': 'Legs / hooves',
+      'tail_genital': 'Tail / genital',
+      'udder': 'Udder',
+      'full_body': 'Full body',
+      'other': 'Other',
+    };
+    const es = {
+      'navel': 'Ombligo',
+      'ear': 'Oreja',
+      'head': 'Cabeza',
+      'neck_back': 'Cuello / lomo',
+      'flank': 'Costado',
+      'legs_hooves': 'Patas / pezuñas',
+      'tail_genital': 'Cola / genitales',
+      'udder': 'Ubre',
+      'full_body': 'Cuerpo completo',
+      'other': 'Otra',
+    };
+    return (_en ? en : es)[key] ?? key;
+  }
+
+  String verdictLabel(String key) => switch (key) {
+        'confirmed' => reviewConfirm,
+        'rejected' => reviewReject,
+        _ => reviewUnsure,
+      };
+
   String get qualityTitle =>
       _en ? 'Photo check' : 'Revisión de la foto';
   String get qualityHint => _en
@@ -231,23 +379,23 @@ class S {
 
   String woundLabel(String key) {
     const es = {
-      'pressure-wound': 'Herida por presión',
-      'wound-ulser': 'Úlcera',
-      'orthopaedic-wounds': 'Lesión ortopédica',
-      'wound': 'Herida',
-      'cut': 'Corte',
-      'burn': 'Quemadura',
-      'scratch': 'Rasguño',
+      'pressure-wound': 'Posible herida',
+      'wound-ulser': 'Posible llaga',
+      'orthopaedic-wounds': 'Posible lesión en pata',
+      'wound': 'Posible herida',
+      'cut': 'Posible corte',
+      'burn': 'Posible quemadura',
+      'scratch': 'Posible rasguño',
     };
     const en = {
-      'pressure-wound': 'Pressure wound',
-      'wound-ulser': 'Ulcer',
-      'orthopaedic-wounds': 'Orthopaedic lesion',
-      'wound': 'Wound',
-      'cut': 'Cut',
-      'burn': 'Burn',
-      'scratch': 'Scratch',
+      'pressure-wound': 'Possible wound',
+      'wound-ulser': 'Possible sore',
+      'orthopaedic-wounds': 'Possible leg injury',
+      'wound': 'Possible wound',
+      'cut': 'Possible cut',
+      'burn': 'Possible burn',
+      'scratch': 'Possible scratch',
     };
-    return (_en ? en : es)[key] ?? key;
+    return (_en ? en : es)[key] ?? sampleLabel(key);
   }
 }

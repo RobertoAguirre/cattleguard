@@ -51,6 +51,19 @@ export async function optionalAuth(req, res, next) {
 }
 
 /**
+ * Usar después de protect: solo deja pasar usuarios con rol admin
+ */
+export function requireAdmin(req, res, next) {
+  if (req.user?.role !== 'admin') {
+    return res.status(403).json({
+      success: false,
+      message: 'Solo administradores'
+    });
+  }
+  next();
+}
+
+/**
  * Middleware para proteger rutas - verifica JWT
  */
 export async function protect(req, res, next) {

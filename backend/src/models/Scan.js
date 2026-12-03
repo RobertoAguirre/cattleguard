@@ -137,6 +137,8 @@ const scanSchema = new mongoose.Schema({
       summary: {
         status: String,
         statusLabel: String,
+        headline: String,
+        actions: [String],
         message: String,
         diagnosticoGeneral: String,
         hasWounds: Boolean,
@@ -159,6 +161,7 @@ const scanSchema = new mongoose.Schema({
           id: String,
           diagnosisLabel: String,
           precisionPercent: Number,
+          certainty: String,
           symptoms: String,
           recommendation: String,
           severity: String

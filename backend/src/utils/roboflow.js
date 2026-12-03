@@ -1,8 +1,11 @@
 import axios from 'axios';
+import Setting from '../models/Setting.js';
 import {
   getDiagnosisInfo,
   buildDiagnosticoGeneral,
   buildSummaryCopy,
+  buildActionPlan,
+  certaintyLevel,
   pickLang
 } from './diagnosis_i18n.js';
 
@@ -32,14 +35,29 @@ const WOUND_URL = `https://detect.roboflow.com/${WOUND_PROJECT}/${WOUND_VERSION}
 const CATTLE_MODEL = process.env.ROBOFLOW_CATTLE_MODEL || 'coco/3';
 const CATTLE_URL = `https://detect.roboflow.com/${CATTLE_MODEL}`;
 
-// El modelo de heridas está entrenado con heridas humanas: sus hallazgos nunca son "critical"
-// hasta reemplazarlo por un modelo validado en ganado.
+// El modelo de heridas por defecto está entrenado con heridas humanas: sus hallazgos nunca son "critical".
+// Solo el modelo propio (activado desde administración) puede marcar crítico con CRITICAL_LESIONS.
 export const THRESHOLDS = {
   diseaseMin: 0.5,
   diseaseCritical: 0.8,
   woundMin: 0.5,
+  lesionCritical: 0.6,
   cattleMin: 0.4
 };
+
+export const LESION_MODEL_SETTING = 'lesionModel';
+const NON_FINDING_LESIONS = ['healthy_skin', 'healed_scar'];
+const CRITICAL_LESIONS = ['myiasis_suspect', 'larvae_visible'];
+
+/** Modelo propio de lesiones activo ("proyecto/versión") o null para usar el de Universe */
+async function activeLesionModel() {
+  try {
+    const setting = await Setting.findOne({ key: LESION_MODEL_SETTING }).lean();
+    return setting?.value || null;
+  } catch {
+    return null;
+  }
+}
 
 const HEALTHY_CLASSES = ['healthy', 'normal', 'sano', 'unlabeled'];
 const isHealthyClass = (name) => HEALTHY_CLASSES.includes(String(name || '').toLowerCase());
@@ -58,7 +76,7 @@ const MODEL_VERSIONS = {
  * @param {string} modelName - Nombre del modelo (para logging)
  * @returns {Promise<{detections: Array, confidence: number, classes: Array}>}
  */
-async function analyzeWithModel(imageUrl, modelUrl, modelName) {
+export async function analyzeWithModel(imageUrl, modelUrl, modelName) {
   try {
     if (!ROBOFLOW_API_KEY) {
       throw new Error('ROBOFLOW_API_KEY no está configurada');
@@ -199,12 +217,15 @@ function diseaseFindings(result, modelName) {
  */
 export async function analyzeWithBothModels(imageUrl, options = {}) {
   const lang = pickLang(options.lang);
+  const lesionModel = await activeLesionModel();
   try {
     // Analizar con los modelos en paralelo
     const [result1, result2, resultWound, resultCattle] = await Promise.allSettled([
       analyzeWithModel1(imageUrl),
       analyzeWithModel2(imageUrl),
-      analyzeWithWoundModel(imageUrl),
+      lesionModel
+        ? analyzeWithModel(imageUrl, `https://detect.roboflow.com/${lesionModel}`, 'cattleguard-lesions')
+        : analyzeWithWoundModel(imageUrl),
       analyzeWithModel(imageUrl, CATTLE_URL, 'cattle-check')
     ]);
 
@@ -227,7 +248,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
 
     // Heridas detectadas (object detection: cada detección tiene class, confidence, x, y, width, height)
     const wounds = woundResult.detections
-      .filter(d => d.confidence >= THRESHOLDS.woundMin)
+      .filter(d => d.confidence >= THRESHOLDS.woundMin && !NON_FINDING_LESIONS.includes(d.class))
       .map(d => ({
         class: d.class || 'wound',
         confidence: d.confidence,
@@ -263,9 +284,13 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
     const topConfidence = sortedDiseases[0]?.confidence || 0;
     const topWoundConfidence = wounds[0]?.confidence || 0;
 
-    // Clasificación final: crítico solo con enfermedad de alta confianza, cualquier otro hallazgo es sospechoso
+    const isCriticalLesion = (w) => Boolean(lesionModel) &&
+      CRITICAL_LESIONS.includes(w.class) && w.confidence >= THRESHOLDS.lesionCritical;
+    const woundSeverity = (w) => isCriticalLesion(w) ? 'critical' : 'suspicious';
+
+    // Clasificación final: crítico con enfermedad de alta confianza o larvas/miasis del modelo propio
     let classification = 'healthy';
-    if (topConfidence >= THRESHOLDS.diseaseCritical) {
+    if (topConfidence >= THRESHOLDS.diseaseCritical || wounds.some(isCriticalLesion)) {
       classification = 'critical';
     } else if (!isHealthy) {
       classification = 'suspicious';
@@ -324,7 +349,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         id: w.class,
         label: info.label,
         value: precisionPercent.toString() + '%',
-        severity: 'suspicious',
+        severity: woundSeverity(w),
         rawConfidence: w.confidence
       });
       diagnoses.push({
@@ -332,9 +357,10 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         id: w.class,
         diagnosisLabel: info.label,
         precisionPercent,
+        certainty: certaintyLevel(w.confidence),
         symptoms: info.symptoms,
         recommendation: info.recommendation,
-        severity: 'suspicious'
+        severity: woundSeverity(w)
       });
     });
 
@@ -354,6 +380,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         id: d.name,
         diagnosisLabel: info.label,
         precisionPercent,
+        certainty: certaintyLevel(d.confidence),
         symptoms: info.symptoms,
         recommendation: info.recommendation,
         severity: diseaseSeverity(d.confidence)
@@ -375,6 +402,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         id: 'healthy',
         diagnosisLabel: healthyDiagnosis.diagnosisLabel,
         precisionPercent,
+        certainty: certaintyLevel(combinedConfidence),
         symptoms: healthyDiagnosis.symptoms,
         recommendation: healthyDiagnosis.recommendation,
         severity: 'healthy'
@@ -390,9 +418,19 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
       lang
     });
 
+    const { headline, actions } = buildActionPlan({
+      classification,
+      hasWounds,
+      hasDiseases,
+      qualityIssues,
+      lang
+    });
+
     const summary = {
       status: classification,
       statusLabel,
+      headline,
+      actions,
       message,
       diagnosticoGeneral,
       hasWounds,
@@ -422,7 +460,11 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         imageDimensions,
         isHealthy,
         quality,
-        modelVersions: { ...MODEL_VERSIONS, thresholds: THRESHOLDS },
+        modelVersions: {
+          ...MODEL_VERSIONS,
+          wound: lesionModel || MODEL_VERSIONS.wound,
+          thresholds: THRESHOLDS
+        },
         summary
       }
     };

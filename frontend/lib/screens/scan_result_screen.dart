@@ -15,25 +15,25 @@ class ScanResultScreen extends StatelessWidget {
     final combined = scan['aiResults']?['combined'] as Map<String, dynamic>?;
     final summary = combined?['summary'] as Map<String, dynamic>?;
     final status = summary?['status'] ?? 'healthy';
-    final statusLabel = summary?['statusLabel'] ?? '—';
-    final message = summary?['message'] ?? '';
+    final headline = summary?['headline'] as String? ?? summary?['statusLabel'] as String? ?? '—';
+    final statusLabel = summary?['statusLabel'] as String? ?? '';
+    final message = summary?['message'] as String? ?? '';
+    final actions = (summary?['actions'] as List<dynamic>? ?? []).cast<String>();
     final diagnosticoGeneral = summary?['diagnosticoGeneral'] as String?;
-    final indicators = summary?['indicators'] as List<dynamic>? ?? [];
-    final diagnoses = summary?['diagnoses'] as List<dynamic>? ?? [];
-    final woundsCount = summary?['woundsCount'] ?? 0;
-    final diseasesCount = summary?['diseasesCount'] ?? 0;
+    final diagnoses = (summary?['diagnoses'] as List<dynamic>? ?? [])
+        .cast<Map<String, dynamic>>()
+        .where((d) => d['type'] != 'healthy')
+        .toList();
     final confidencePercent = summary?['confidencePercent'] ?? '—';
     final modelsAgree = summary?['modelsAgree'] as bool? ?? false;
 
     final statusColor = _colorForStatus(status);
-    final images = scan['images'] as Map<String, dynamic>?;
-    final rgbUrl = images?['rgb'] as String?;
+    final rgbUrl = scan['images']?['rgb'] as String?;
     final wounds = combined?['wounds'] as List<dynamic>? ?? [];
     final imageDimensions = combined?['imageDimensions'] as Map<String, dynamic>?;
     final imgW = (imageDimensions?['width'] as num?)?.toDouble() ?? 640.0;
     final imgH = (imageDimensions?['height'] as num?)?.toDouble() ?? 640.0;
-    final quality = combined?['quality'] as Map<String, dynamic>?;
-    final qualityIssues = (quality?['issues'] as List<dynamic>? ?? []).cast<String>();
+    final qualityIssues = (combined?['quality']?['issues'] as List<dynamic>? ?? []).cast<String>();
     final scanId = scan['_id'] as String?;
     final review = scan['review'] as Map<String, dynamic>?;
 
@@ -63,59 +63,51 @@ class ScanResultScreen extends StatelessWidget {
                 ),
               ),
             const SizedBox(height: 20),
+            // Titular: qué significa el resultado
             Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: statusColor.withValues(alpha: 0.2),
+                color: statusColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(color: statusColor.withValues(alpha: 0.5), width: 2),
               ),
-              child: Column(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(_iconForStatus(status), size: 36, color: statusColor),
-                      const SizedBox(width: 12),
-                      Text(
-                        statusLabel,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                              color: statusColor,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${s.confidence}: $confidencePercent',
-                    style: TextStyle(color: Colors.grey[700], fontSize: 13),
-                  ),
-                  if (modelsAgree) ...[
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                  Icon(_iconForStatus(status), size: 40, color: statusColor),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(Icons.check_circle_outline, size: 18, color: Colors.green[700]),
-                        const SizedBox(width: 6),
                         Text(
-                          s.modelsAgree,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.green[800],
-                          ),
+                          headline,
+                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                                color: CG.ink,
+                                fontWeight: FontWeight.w700,
+                              ),
                         ),
+                        if (statusLabel.isNotEmpty && statusLabel != headline) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: statusColor,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              statusLabel,
+                              style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                        if (message.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          Text(message, style: const TextStyle(fontSize: 15, color: CG.ink, height: 1.4)),
+                        ],
                       ],
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -123,240 +115,94 @@ class ScanResultScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _QualityCard(issues: qualityIssues),
             ],
-            if (diagnosticoGeneral != null && diagnosticoGeneral.isNotEmpty) ...[
-              const SizedBox(height: 16),
-              Text(
-                s.generalDiagnosis,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 8),
+            if (actions.isNotEmpty) ...[
+              const SizedBox(height: 20),
+              _SectionTitle(s.whatToDoNow),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Text(
-                    diagnosticoGeneral,
-                    style: const TextStyle(height: 1.5, fontSize: 14),
+                  child: Column(
+                    children: [
+                      for (final (i, action) in actions.indexed)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleAvatar(
+                                radius: 12,
+                                backgroundColor: statusColor,
+                                child: Text(
+                                  '${i + 1}',
+                                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(action, style: const TextStyle(fontSize: 15, height: 1.4, color: CG.ink)),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
             ],
-            if (woundsCount > 0 || diseasesCount > 0) ...[
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  if (woundsCount > 0)
-                    Chip(
-                      avatar: const Icon(Icons.warning_amber, color: Colors.white, size: 18),
-                      label: Text(s.woundsCount(woundsCount is int ? woundsCount : int.tryParse('$woundsCount') ?? 0)),
-                      backgroundColor: Colors.red.shade100,
-                    ),
-                  const SizedBox(width: 8),
-                  if (diseasesCount > 0)
-                    Chip(
-                      avatar: const Icon(Icons.medical_services, color: Colors.white, size: 18),
-                      label: Text(s.findingsCount(diseasesCount is int ? diseasesCount : int.tryParse('$diseasesCount') ?? 0)),
-                      backgroundColor: Colors.orange.shade100,
-                    ),
-                ],
-              ),
-            ],
             if (diagnoses.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              Text(
-                s.diagnosesPrecision,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 12),
-              ...diagnoses.map<Widget>((e) {
-                final map = e as Map<String, dynamic>;
-                final type = map['type'] as String? ?? '';
-                final diagnosisLabel = map['diagnosisLabel'] as String? ?? '';
-                final precisionPercent = map['precisionPercent'] as int? ?? 0;
-                final symptoms = map['symptoms'] as String? ?? '';
-                final recommendation = map['recommendation'] as String? ?? '';
-                final severity = map['severity'] as String? ?? '';
-                final color = _colorForSeverity(severity);
-                if (type == 'healthy') {
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    color: color.withValues(alpha: 0.08),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(Icons.check_circle, color: color, size: 22),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  diagnosisLabel,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    color: color,
-                                  ),
-                                ),
-                              ),
-                              Text(
-                                s.precision(precisionPercent),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: color,
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (symptoms.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Text(symptoms, style: TextStyle(fontSize: 13, color: Colors.grey[800])),
-                          ],
-                        ],
-                      ),
-                    ),
-                  );
-                }
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  color: color.withValues(alpha: 0.08),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(
-                              type == 'wound' ? Icons.warning_amber : Icons.medical_services,
-                              color: color,
-                              size: 22,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                diagnosisLabel,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: color.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                s.precision(precisionPercent),
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: color,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (symptoms.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            s.symptoms,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                              color: Colors.grey[700],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            symptoms,
-                            style: TextStyle(fontSize: 13, height: 1.4, color: Colors.grey[800]),
-                          ),
-                        ],
-                        if (recommendation.isNotEmpty) ...[
-                          const SizedBox(height: 10),
-                          Text(
-                            s.recommendation,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                              color: Colors.grey[700],
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            recommendation,
-                            style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: Colors.grey[800],
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-              }),
-            ],
-            if (indicators.isNotEmpty && diagnoses.isEmpty) ...[
               const SizedBox(height: 20),
-              Text(s.indicators, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: indicators.map<Widget>((e) {
-                  final map = e as Map<String, dynamic>;
-                  final label = map['label'] as String? ?? '';
-                  final value = map['value'] as String? ?? '';
-                  final severity = map['severity'] as String? ?? '';
-                  final color = _colorForSeverity(severity);
-                  return Chip(
-                    backgroundColor: color.withValues(alpha: 0.2),
-                    side: BorderSide(color: color),
-                    label: Text('$label $value'),
-                  );
-                }).toList(),
-              ),
+              _SectionTitle(s.whatWeFound),
+              ...diagnoses.map((d) => _FindingCard(finding: d, color: _colorForSeverity(d['severity'] as String? ?? ''))),
             ],
             if (scanId != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               _ReviewCard(
                 scanId: scanId,
                 initialVerdict: review?['verdict'] as String?,
                 initialNotes: review?['notes'] as String?,
               ),
             ],
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
+            Card(
+              child: ExpansionTile(
+                leading: const Icon(Icons.science_outlined, color: CG.muted),
+                title: Text(s.technicalDetails, style: const TextStyle(fontSize: 14)),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (diagnosticoGeneral != null && diagnosticoGeneral.isNotEmpty)
+                    Text(diagnosticoGeneral, style: const TextStyle(fontSize: 13, height: 1.5, color: CG.muted)),
+                  const SizedBox(height: 8),
+                  Text('${s.confidence}: $confidencePercent', style: const TextStyle(fontSize: 13, color: CG.muted)),
+                  if (modelsAgree) ...[
+                    const SizedBox(height: 4),
+                    Text(s.modelsAgree, style: const TextStyle(fontSize: 13, color: CG.muted)),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
               icon: const Icon(Icons.arrow_back),
               label: Text(s.back),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.grey[200],
+                color: CG.cream,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline, size: 20, color: Colors.grey[700]),
+                  const Icon(Icons.info_outline, size: 20, color: CG.muted),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       s.disclaimer,
-                      style: TextStyle(fontSize: 12, color: Colors.grey[800], height: 1.4),
+                      style: const TextStyle(fontSize: 12, color: CG.muted, height: 1.4),
                     ),
                   ),
                 ],
@@ -371,11 +217,11 @@ class ScanResultScreen extends StatelessWidget {
   Color _colorForStatus(String status) {
     switch (status) {
       case 'critical':
-        return Colors.red;
+        return Colors.red.shade700;
       case 'suspicious':
-        return Colors.orange;
+        return CG.amber;
       case 'healthy':
-        return Colors.green;
+        return CG.field;
       default:
         return Colors.grey;
     }
@@ -386,7 +232,7 @@ class ScanResultScreen extends StatelessWidget {
       case 'critical':
         return Icons.warning_amber_rounded;
       case 'suspicious':
-        return Icons.info_outline_rounded;
+        return Icons.visibility_outlined;
       case 'healthy':
         return Icons.check_circle_rounded;
       default:
@@ -397,16 +243,99 @@ class ScanResultScreen extends StatelessWidget {
   Color _colorForSeverity(String severity) {
     switch (severity) {
       case 'critical':
-        return Colors.red;
+        return Colors.red.shade700;
       case 'suspicious':
-        return Colors.orange;
-      case 'low':
-        return Colors.grey;
-      case 'healthy':
-        return Colors.green;
+        return CG.amber;
       default:
         return Colors.grey;
     }
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  final String text;
+
+  const _SectionTitle(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+}
+
+/// Un hallazgo: nombre, certeza en palabras, lo que vimos y qué hacer
+class _FindingCard extends StatelessWidget {
+  final Map<String, dynamic> finding;
+  final Color color;
+
+  const _FindingCard({required this.finding, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final type = finding['type'] as String? ?? '';
+    final label = finding['diagnosisLabel'] as String? ?? '';
+    final percent = (finding['precisionPercent'] as num?)?.toInt() ?? 0;
+    final level = finding['certainty'] as String? ??
+        (percent >= 80 ? 'high' : percent >= 60 ? 'medium' : 'low');
+    final saw = finding['symptoms'] as String? ?? '';
+    final todo = finding['recommendation'] as String? ?? '';
+
+    Widget block(String title, String text) => Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: CG.muted)),
+              const SizedBox(height: 3),
+              Text(text, style: const TextStyle(fontSize: 14, height: 1.45, color: CG.ink)),
+            ],
+          ),
+        );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: color, width: 4)),
+        ),
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(type == 'wound' ? Icons.healing_outlined : Icons.medical_services_outlined, color: color, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: CG.ink)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                s.certainty(level, percent),
+                style: TextStyle(fontWeight: FontWeight.w600, color: color, fontSize: 12),
+              ),
+            ),
+            if (saw.isNotEmpty) block(s.whatWeSaw, saw),
+            if (todo.isNotEmpty) block(s.whatToDo, todo),
+          ],
+        ),
+      ),
+    );
   }
 }
 
@@ -585,18 +514,16 @@ class _ImageWithOverlays extends StatelessWidget {
                 final confidence = (map['confidence'] as num?)?.toDouble() ?? 0.0;
                 final classKey = map['class'] as String? ?? 'wound';
                 final label = labelFor(classKey);
-                const color = Colors.orange;
+                final color = (classKey == 'larvae_visible' || classKey == 'myiasis_suspect')
+                    ? Colors.red
+                    : Colors.orange;
                 final left = x - widthPx / 2;
                 final top = y - heightPx / 2;
-                final leftD = offsetX + left * scale;
-                final topD = offsetY + top * scale;
-                final widthD = widthPx * scale;
-                final heightD = heightPx * scale;
                 return Positioned(
-                  left: leftD,
-                  top: topD,
-                  width: widthD,
-                  height: heightD,
+                  left: offsetX + left * scale,
+                  top: offsetY + top * scale,
+                  width: widthPx * scale,
+                  height: heightPx * scale,
                   child: Container(
                     decoration: BoxDecoration(
                       border: Border.all(color: color, width: 2.5),

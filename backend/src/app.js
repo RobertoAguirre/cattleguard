@@ -6,6 +6,7 @@ import authRoutes from './routes/auth.js';
 import scanRoutes from './routes/scans.js';
 import animalRoutes from './routes/animals.js';
 import webhookRoutes from './routes/webhooks.js';
+import adminRoutes from './routes/admin.js';
 
 // .env se carga en server.js desde la raíz del proyecto (gusano/.env)
 
@@ -43,6 +44,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/scans', scanRoutes);
 app.use('/api/animals', animalRoutes);
 app.use('/api/webhooks', webhookRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Ruta de salud
 app.get('/health', (req, res) => {
@@ -62,7 +64,7 @@ app.use((err, req, res, next) => {
     if (err.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({
         success: false,
-        message: 'El archivo es demasiado grande (máximo 10MB)'
+        message: 'El archivo es demasiado grande (imágenes máx. 10MB, videos máx. 100MB)'
       });
     }
   }

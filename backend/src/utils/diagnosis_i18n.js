@@ -1,6 +1,7 @@
 /**
- * Bilingual diagnosis copy for CattleGuard scan results.
- * Keys match Roboflow class labels used by cattle-diseases / cow-diseases / wound models.
+ * Bilingual diagnosis copy for CattleGuard scan results, written in plain language for ranchers.
+ * Keys match Roboflow class labels (cattle-diseases / cow-diseases / wound models / CattleGuard NWS labels).
+ * symptoms = "what we saw", recommendation = "what to do".
  */
 
 function pickLang(lang) {
@@ -9,221 +10,253 @@ function pickLang(lang) {
   return raw.startsWith('es') ? 'es' : 'en';
 }
 
+const REPORT_ES = 'Si confirmas gusanos (larvas), aparta al animal y avisa a tu veterinario y a SENASICA.';
+const REPORT_EN = 'If you confirm maggots (larvae), separate the animal and notify your veterinarian and the state veterinarian or USDA APHIS.';
+
+const BRD = {
+  es: {
+    label: 'Posible enfermedad respiratoria (BRD)',
+    symptoms: 'Señales compatibles con problema respiratorio: tos, moco, respiración rápida, orejas caídas o poco apetito.',
+    recommendation: 'Aparta al animal y llama a tu veterinario. Mientras antes se trate, mejor.'
+  },
+  en: {
+    label: 'Possible respiratory disease (BRD)',
+    symptoms: 'Signs compatible with a breathing problem: cough, nasal discharge, fast breathing, drooping ears or low appetite.',
+    recommendation: 'Separate the animal and call your veterinarian. Early treatment works best.'
+  }
+};
+
 const DIAGNOSIS_INFO = {
   lumpy: {
     es: {
-      label: 'Dermatosis nodular contagiosa (Lumpy)',
-      symptoms: 'Nódulos en piel, fiebre, descarga nasal y ocular, pérdida de apetito, cojera. Afecta piel, nódulos linfáticos y puede causar mastitis.',
-      recommendation: 'Aislamiento y revisión veterinaria. Enfermedad de declaración obligatoria en muchas regiones.'
+      label: 'Posible dermatosis nodular (bultos en la piel)',
+      symptoms: 'Se ven bultos o nódulos en la piel. Puede venir con fiebre, moco y poco apetito.',
+      recommendation: 'Aparta al animal del resto y llama a tu veterinario. Es una enfermedad que se debe reportar.'
     },
     en: {
-      label: 'Lumpy skin disease',
-      symptoms: 'Skin nodules, fever, nasal/ocular discharge, loss of appetite, lameness. Affects skin and lymph nodes; may cause mastitis.',
-      recommendation: 'Isolate and call a veterinarian. Notifiable in many regions.'
+      label: 'Possible lumpy skin disease (skin nodules)',
+      symptoms: 'Lumps or nodules are visible on the skin. May come with fever, nasal discharge and low appetite.',
+      recommendation: 'Separate the animal and call your veterinarian. This disease must be reported.'
     }
   },
   skin: {
     es: {
-      label: 'Alteración cutánea',
-      symptoms: 'Lesiones en piel, enrojecimiento, descamación o engrosamiento. Puede asociarse a parásitos, hongos, dermatitis o reacción alérgica.',
-      recommendation: 'Revisar zona afectada y estado general. Valorar tratamiento antiparasitario o antifúngico.'
+      label: 'Posible problema de piel',
+      symptoms: 'La piel se ve enrojecida, con costras, escamas o sin pelo en algunas zonas.',
+      recommendation: 'Revisa la zona de cerca. Puede ser por parásitos, hongos o roces; tu veterinario puede indicar el tratamiento.'
     },
     en: {
-      label: 'Skin abnormality',
-      symptoms: 'Skin lesions, redness, scaling or thickening. May relate to parasites, fungi, dermatitis or allergy.',
-      recommendation: 'Inspect the area and overall condition. Consider antiparasitic or antifungal care.'
+      label: 'Possible skin problem',
+      symptoms: 'Skin looks red, crusty, scaly or has hairless patches.',
+      recommendation: 'Check the area closely. It may be parasites, fungus or rubbing; your veterinarian can recommend treatment.'
     }
   },
   dermatitis: {
     es: {
-      label: 'Dermatitis',
-      symptoms: 'Inflamación de la piel, enrojecimiento, picor, costras o pérdida de pelo en la zona afectada.',
-      recommendation: 'Identificar causa (contacto, parásitos, humedad). Tratamiento según origen.'
+      label: 'Posible irritación de piel (dermatitis)',
+      symptoms: 'Piel inflamada o roja, con comezón, costras o caída de pelo.',
+      recommendation: 'Busca la causa (humedad, parásitos, contacto con algo irritante) y consulta a tu veterinario.'
     },
     en: {
-      label: 'Dermatitis',
-      symptoms: 'Skin inflammation, redness, itching, scabs or hair loss in the affected area.',
-      recommendation: 'Identify the cause (contact, parasites, moisture). Treat according to origin.'
+      label: 'Possible skin irritation (dermatitis)',
+      symptoms: 'Inflamed or red skin, itching, scabs or hair loss.',
+      recommendation: 'Look for the cause (moisture, parasites, irritant contact) and consult your veterinarian.'
     }
   },
   disease: {
     es: {
-      label: 'Signos de enfermedad',
-      symptoms: 'Indicios inespecíficos de malestar: aspecto general alterado, posible decaimiento o alteración del pelaje.',
-      recommendation: 'Observación y revisión veterinaria para concretar diagnóstico.'
+      label: 'Posibles señales de enfermedad',
+      symptoms: 'El animal se ve diferente a lo normal: decaído o con el pelaje en mal estado.',
+      recommendation: 'Obsérvalo unos días (si come, si se mueve, si respira bien) y consulta a tu veterinario si no mejora.'
     },
     en: {
-      label: 'Disease signs',
-      symptoms: 'Non-specific signs of illness: altered appearance, possible lethargy or coat changes.',
-      recommendation: 'Observe and seek veterinary review to refine the diagnosis.'
+      label: 'Possible signs of illness',
+      symptoms: 'The animal looks different from normal: dull or with a poor coat.',
+      recommendation: 'Watch it for a few days (eating, moving, breathing) and consult your veterinarian if it does not improve.'
     }
   },
   contagious: {
     es: {
-      label: 'Indicio de proceso contagioso',
-      symptoms: 'Patrón compatible con enfermedad transmisible entre animales (lesiones, estado general).',
-      recommendation: 'Aislamiento preventivo y diagnóstico veterinario.'
+      label: 'Posible enfermedad contagiosa',
+      symptoms: 'Lo que se ve podría ser una enfermedad que se pasa a otros animales.',
+      recommendation: 'Aparta al animal por precaución y pide revisión a tu veterinario.'
     },
     en: {
-      label: 'Possible contagious process',
-      symptoms: 'Pattern compatible with a transmissible disease (lesions, overall condition).',
-      recommendation: 'Preventive isolation and veterinary diagnosis.'
+      label: 'Possible contagious disease',
+      symptoms: 'What we see could be a disease that spreads to other animals.',
+      recommendation: 'Separate the animal as a precaution and ask your veterinarian to check it.'
     }
   },
   ecthym: {
     es: {
-      label: 'Ectima contagioso',
-      symptoms: 'Lesiones costrosas en boca, morro y patas. Enfermedad viral que afecta ovejas y puede afectar al ganado.',
-      recommendation: 'Revisión veterinaria. Evitar contacto con otros animales hasta diagnóstico.'
+      label: 'Posible ectima (costras en boca o patas)',
+      symptoms: 'Costras en boca, hocico o patas. Es un virus más común en borregos, pero puede afectar al ganado.',
+      recommendation: 'Evita que tenga contacto con otros animales y consulta a tu veterinario. Usa guantes al revisarlo.'
     },
     en: {
-      label: 'Contagious ecthyma (orf)',
-      symptoms: 'Crusty lesions on mouth, muzzle and feet. Viral disease mainly in sheep; can affect cattle.',
-      recommendation: 'Veterinary review. Limit contact with other animals until diagnosed.'
+      label: 'Possible orf (crusts on mouth or feet)',
+      symptoms: 'Crusts on the mouth, muzzle or feet. A virus more common in sheep that can affect cattle.',
+      recommendation: 'Keep it away from other animals and consult your veterinarian. Wear gloves when handling.'
     }
   },
-  respiratory: {
-    es: {
-      label: 'Afección respiratoria',
-      symptoms: 'Tos, descarga nasal, dificultad respiratoria o respiración acelerada. Puede asociarse a BRD u otras infecciones.',
-      recommendation: 'Revisión veterinaria. Valorar antibiótico o antiinflamatorio según criterio profesional.'
-    },
-    en: {
-      label: 'Respiratory issue',
-      symptoms: 'Cough, nasal discharge, labored or rapid breathing. May relate to BRD or other infections.',
-      recommendation: 'Veterinary review. Antibiotic or anti-inflammatory only under professional guidance.'
-    }
-  },
-  brd: {
-    es: {
-      label: 'Complejo respiratorio bovino (BRD)',
-      symptoms: 'Fiebre, tos, descarga nasal, respiración rápida, orejas caídas, pérdida de apetito y de peso.',
-      recommendation: 'Tratamiento temprano con antibiótico y antiinflamatorio. Aislamiento y buen manejo.'
-    },
-    en: {
-      label: 'Bovine respiratory disease (BRD)',
-      symptoms: 'Fever, cough, nasal discharge, rapid breathing, drooping ears, loss of appetite and weight.',
-      recommendation: 'Early antibiotic and anti-inflammatory treatment. Isolate and improve handling.'
-    }
-  },
-  '(brd)': {
-    es: {
-      label: 'Complejo respiratorio bovino (BRD)',
-      symptoms: 'Fiebre, tos, descarga nasal, respiración rápida, orejas caídas, pérdida de apetito y de peso.',
-      recommendation: 'Tratamiento temprano con antibiótico y antiinflamatorio. Aislamiento y buen manejo.'
-    },
-    en: {
-      label: 'Bovine respiratory disease (BRD)',
-      symptoms: 'Fever, cough, nasal discharge, rapid breathing, drooping ears, loss of appetite and weight.',
-      recommendation: 'Early antibiotic and anti-inflammatory treatment. Isolate and improve handling.'
-    }
-  },
+  respiratory: BRD,
+  brd: BRD,
+  '(brd)': BRD,
   bovine: {
     es: {
-      label: 'Hallazgo en bovino',
-      symptoms: 'Detección de alteración en el animal; se requieren más datos para precisar el tipo de problema.',
-      recommendation: 'Completar evaluación con inspección directa o más imágenes.'
+      label: 'Algo fuera de lo normal',
+      symptoms: 'La IA notó algo distinto en el animal, pero no puede decir qué es.',
+      recommendation: 'Revisa al animal en persona o toma más fotos de cerca.'
     },
     en: {
-      label: 'Bovine finding',
-      symptoms: 'An abnormality was detected; more data is needed to specify the problem.',
-      recommendation: 'Complete evaluation with direct inspection or more images.'
+      label: 'Something unusual',
+      symptoms: 'The AI noticed something different on the animal but cannot tell what it is.',
+      recommendation: 'Check the animal in person or take more close-up photos.'
     }
   },
   unlabeled: {
     es: {
-      label: 'Hallazgo sin clasificar',
-      symptoms: 'El modelo detectó una anomalía que no pudo asignar a una categoría concreta.',
-      recommendation: 'Revisión visual o veterinaria para identificar la causa.'
+      label: 'Hallazgo sin identificar',
+      symptoms: 'La IA notó algo distinto, pero no sabe a qué corresponde.',
+      recommendation: 'Revisa al animal en persona o pide opinión a tu veterinario.'
     },
     en: {
-      label: 'Unclassified finding',
-      symptoms: 'The model detected an anomaly it could not assign to a specific category.',
-      recommendation: 'Visual or veterinary review to identify the cause.'
+      label: 'Unidentified finding',
+      symptoms: 'The AI noticed something different but cannot classify it.',
+      recommendation: 'Check the animal in person or ask your veterinarian.'
     }
   },
   'pressure-wound': {
     es: {
-      label: 'Herida por presión',
-      symptoms: 'Lesión por apoyo prolongado o rozadura: piel dañada, posible ulceración, riesgo de infección. Común en animales postrados.',
-      recommendation: 'Cambios de postura, camas blandas, limpieza y desinfección de la herida.'
+      label: 'Posible herida o raspón en la piel',
+      symptoms: 'La IA marcó una zona de piel que parece lastimada o raspada.',
+      recommendation: `Revisa la zona marcada. Si la piel está abierta, límpiala y protégela: cualquier herida abierta atrae a la mosca del gusano barrenador. ${REPORT_ES}`
     },
     en: {
-      label: 'Pressure wound',
-      symptoms: 'Injury from prolonged pressure or rubbing: damaged skin, possible ulceration, infection risk. Common in downed animals.',
-      recommendation: 'Repositioning, soft bedding, clean and disinfect the wound.'
+      label: 'Possible wound or scrape',
+      symptoms: 'The AI marked an area of skin that looks injured or scraped.',
+      recommendation: `Check the marked area. If the skin is open, clean and protect it: any open wound attracts the screwworm fly. ${REPORT_EN}`
     }
   },
   'wound-ulser': {
     es: {
-      label: 'Úlcera',
-      symptoms: 'Pérdida de tejido en piel o mucosas, zona enrojecida o con exudado. Puede infectarse si no se trata.',
-      recommendation: 'Limpieza, desinfección y protección de la zona. Revisión veterinaria si es profunda.'
+      label: 'Posible llaga o herida abierta',
+      symptoms: 'La IA marcó una zona que parece una llaga o herida abierta, con posible líquido o costra.',
+      recommendation: `Busca gusanos (larvas blancas), mal olor o líquido saliendo de la herida. Límpiala y aplica el tratamiento contra moscas que indique tu veterinario. ${REPORT_ES}`
     },
     en: {
-      label: 'Ulcer',
-      symptoms: 'Tissue loss on skin or mucosa, redness or exudate. May infect if untreated.',
-      recommendation: 'Clean, disinfect and protect the area. Veterinary review if deep.'
+      label: 'Possible open sore or wound',
+      symptoms: 'The AI marked an area that looks like an open sore or wound, possibly with fluid or a scab.',
+      recommendation: `Look for maggots (white larvae), bad smell or fluid coming from the wound. Clean it and apply the fly treatment your veterinarian recommends. ${REPORT_EN}`
     }
   },
   'orthopaedic-wounds': {
     es: {
-      label: 'Lesión ortopédica / zona afectada',
-      symptoms: 'Zona de posible traumatismo, inflamación o herida asociada a patas o soporte. Puede haber cojera o dolor.',
-      recommendation: 'Reposo, antiinflamatorio y revisión para descartar fractura o infección.'
+      label: 'Posible lesión en patas',
+      symptoms: 'La IA marcó una zona que podría ser un golpe, inflamación o herida en patas o pezuñas.',
+      recommendation: 'Revisa si cojea o le duele. Limpia cualquier herida y consulta a tu veterinario si no apoya bien la pata.'
     },
     en: {
-      label: 'Orthopaedic / limb-area lesion',
-      symptoms: 'Possible trauma, inflammation or wound on limbs or weight-bearing areas. May include lameness or pain.',
-      recommendation: 'Rest, anti-inflammatory care and review to rule out fracture or infection.'
+      label: 'Possible leg injury',
+      symptoms: 'The AI marked an area that could be a bump, swelling or wound on the legs or hooves.',
+      recommendation: 'Check for limping or pain. Clean any wound and consult your veterinarian if it does not bear weight.'
     }
   },
   wound: {
     es: {
-      label: 'Herida',
-      symptoms: 'Corte, rasguño o abertura en la piel con riesgo de sangrado e infección.',
-      recommendation: 'Limpieza, desinfección y vigilancia de signos de infección.'
+      label: 'Posible herida',
+      symptoms: 'La IA marcó una zona que parece un corte o abertura en la piel.',
+      recommendation: `Limpia y desinfecta la herida y vigílala. Las heridas abiertas atraen a la mosca del gusano barrenador. ${REPORT_ES}`
     },
     en: {
-      label: 'Wound',
-      symptoms: 'Cut, scratch or break in the skin with bleeding and infection risk.',
-      recommendation: 'Clean, disinfect and watch for infection signs.'
+      label: 'Possible wound',
+      symptoms: 'The AI marked an area that looks like a cut or break in the skin.',
+      recommendation: `Clean, disinfect and watch the wound. Open wounds attract the screwworm fly. ${REPORT_EN}`
     }
   },
   cut: {
     es: {
-      label: 'Corte',
-      symptoms: 'Herida por objeto cortante: bordes definidos, posible sangrado. Riesgo de infección.',
-      recommendation: 'Limpieza, hemostasia si sangra y desinfección. Sutura si es necesario.'
+      label: 'Posible corte',
+      symptoms: 'Parece una herida por algo filoso, con bordes marcados y posible sangrado.',
+      recommendation: 'Detén el sangrado, limpia y desinfecta. Si es profunda, tu veterinario puede necesitar suturarla.'
     },
     en: {
-      label: 'Cut',
-      symptoms: 'Sharp-object wound: defined edges, possible bleeding. Infection risk.',
-      recommendation: 'Clean, control bleeding if needed, disinfect. Suture if required.'
+      label: 'Possible cut',
+      symptoms: 'Looks like a wound from something sharp, with clear edges and possible bleeding.',
+      recommendation: 'Stop the bleeding, clean and disinfect. If deep, your veterinarian may need to stitch it.'
     }
   },
   burn: {
     es: {
-      label: 'Quemadura',
-      symptoms: 'Daño por calor o sustancia: piel enrojecida, ampollas o necrosis. Dolor y riesgo de infección.',
-      recommendation: 'Enfriar la zona, no reventar ampollas. Tratamiento veterinario según extensión.'
+      label: 'Posible quemadura',
+      symptoms: 'Piel roja, con ampollas o tejido dañado por calor o algún químico.',
+      recommendation: 'Enfría la zona con agua, no revientes las ampollas y consulta a tu veterinario.'
     },
     en: {
-      label: 'Burn',
-      symptoms: 'Heat or chemical damage: redness, blisters or necrosis. Pain and infection risk.',
-      recommendation: 'Cool the area; do not pop blisters. Veterinary care based on extent.'
+      label: 'Possible burn',
+      symptoms: 'Red skin, blisters or tissue damaged by heat or a chemical.',
+      recommendation: 'Cool the area with water, do not pop blisters and consult your veterinarian.'
     }
   },
   scratch: {
     es: {
-      label: 'Rasguño',
-      symptoms: 'Lesión superficial en la piel, enrojecimiento o pequeña pérdida de continuidad.',
-      recommendation: 'Limpieza suave y desinfección para evitar infección.'
+      label: 'Posible rasguño',
+      symptoms: 'Lesión superficial en la piel, un poco roja.',
+      recommendation: 'Límpialo y desinféctalo para evitar infección y que lleguen moscas.'
     },
     en: {
-      label: 'Scratch',
-      symptoms: 'Superficial skin injury, redness or small break in the skin.',
-      recommendation: 'Gentle cleaning and disinfection to prevent infection.'
+      label: 'Possible scratch',
+      symptoms: 'Shallow skin injury, slightly red.',
+      recommendation: 'Clean and disinfect it to prevent infection and flies.'
+    }
+  },
+  // Clases del modelo propio CattleGuard NWS
+  fresh_wound: {
+    es: {
+      label: 'Herida abierta reciente',
+      symptoms: 'Se ve una herida abierta y fresca. Es justo donde la mosca del gusano barrenador pone sus huevos.',
+      recommendation: 'Limpia la herida hoy y aplica un tratamiento contra moscas indicado por tu veterinario. Revísala cada 2 o 3 días.'
+    },
+    en: {
+      label: 'Fresh open wound',
+      symptoms: 'A fresh open wound is visible. This is exactly where the screwworm fly lays its eggs.',
+      recommendation: 'Clean the wound today and apply a fly treatment recommended by your veterinarian. Check it every 2–3 days.'
+    }
+  },
+  myiasis_suspect: {
+    es: {
+      label: 'Posible gusano barrenador',
+      symptoms: 'La herida tiene señales de infestación: crece, supura líquido o tiene huecos.',
+      recommendation: `Revisa la herida hoy mismo y busca larvas. ${REPORT_ES}`
+    },
+    en: {
+      label: 'Possible screwworm infestation',
+      symptoms: 'The wound shows signs of infestation: growing, oozing fluid or with pockets.',
+      recommendation: `Inspect the wound today and look for larvae. ${REPORT_EN}`
+    }
+  },
+  larvae_visible: {
+    es: {
+      label: 'Larvas visibles en la herida',
+      symptoms: 'Se ven gusanos (larvas) dentro de la herida.',
+      recommendation: 'Aparta al animal de inmediato, no muevas ganado del rancho y avisa hoy a tu veterinario y a SENASICA. Guarda muestras de las larvas si te lo piden.'
+    },
+    en: {
+      label: 'Larvae visible in the wound',
+      symptoms: 'Maggots (larvae) are visible inside the wound.',
+      recommendation: 'Separate the animal immediately, do not move cattle off the ranch and notify your veterinarian and the state veterinarian or USDA APHIS today. Keep larvae samples if requested.'
+    }
+  },
+  lumpy_skin: {
+    es: {
+      label: 'Posible dermatosis nodular (bultos en la piel)',
+      symptoms: 'Se ven bultos o nódulos en la piel.',
+      recommendation: 'Aparta al animal y llama a tu veterinario. Es una enfermedad que se debe reportar.'
+    },
+    en: {
+      label: 'Possible lumpy skin disease (skin nodules)',
+      symptoms: 'Lumps or nodules are visible on the skin.',
+      recommendation: 'Separate the animal and call your veterinarian. This disease must be reported.'
     }
   }
 };
@@ -236,14 +269,114 @@ export function getDiagnosisInfo(classKey, lang = 'en') {
   return L === 'en'
     ? {
         label: classKey || 'Finding',
-        symptoms: 'Sign detected by the model. Visual or veterinary review is recommended.',
-        recommendation: 'Seek professional assessment.'
+        symptoms: 'The AI noticed something in this area.',
+        recommendation: 'Check the animal in person or ask your veterinarian.'
       }
     : {
         label: classKey || 'Hallazgo',
-        symptoms: 'Signo detectado por el modelo. Se recomienda revisión visual o veterinaria para concretar.',
-        recommendation: 'Valorar con un profesional.'
+        symptoms: 'La IA notó algo en esta zona.',
+        recommendation: 'Revisa al animal en persona o pide opinión a tu veterinario.'
       };
+}
+
+/** Nivel de certeza en palabras: high ≥ 80%, medium ≥ 60%, low < 60% */
+export function certaintyLevel(confidence) {
+  if (confidence >= 0.8) return 'high';
+  if (confidence >= 0.6) return 'medium';
+  return 'low';
+}
+
+/**
+ * Titular y pasos concretos para el ganadero según el resultado.
+ * @returns {{ headline: string, actions: string[] }}
+ */
+export function buildActionPlan({ classification, hasWounds, hasDiseases, qualityIssues = [], lang = 'en' }) {
+  const en = pickLang(lang) === 'en';
+  let plan;
+
+  if (classification === 'critical') {
+    plan = en
+      ? {
+          headline: 'Attend to this animal today',
+          actions: [
+            'Separate the animal from the herd.',
+            'Call your veterinarian and show them this photo.',
+            'Check the marked area closely: look for maggots, bad smell or fluid.',
+            REPORT_EN
+          ]
+        }
+      : {
+          headline: 'Atiende a este animal hoy',
+          actions: [
+            'Aparta al animal del resto del hato.',
+            'Llama a tu veterinario y muéstrale esta foto.',
+            'Revisa de cerca la zona marcada: busca gusanos, mal olor o líquido.',
+            REPORT_ES
+          ]
+        };
+  } else if (classification === 'suspicious' && hasWounds) {
+    plan = en
+      ? {
+          headline: 'Check this animal up close',
+          actions: [
+            'Look at the area marked on the photo.',
+            'Look for maggots (white larvae), bad smell or fluid in the wound.',
+            'If there is an open wound, clean it and apply a fly treatment recommended by your veterinarian.',
+            'Take another photo in 2–3 days to see if it improves.'
+          ]
+        }
+      : {
+          headline: 'Revisa a este animal de cerca',
+          actions: [
+            'Revisa la zona marcada en la foto.',
+            'Busca gusanos (larvas blancas), mal olor o líquido en la herida.',
+            'Si hay herida abierta, límpiala y aplica un tratamiento contra moscas indicado por tu veterinario.',
+            'Vuelve a tomarle foto en 2 o 3 días para ver si mejora.'
+          ]
+        };
+  } else if (classification === 'suspicious' && hasDiseases) {
+    plan = en
+      ? {
+          headline: 'Possible health problem',
+          actions: [
+            'Watch whether the animal eats, moves and breathes normally.',
+            'Check the skin closely where the finding is.',
+            'Call your veterinarian if you notice fever, lumps or weakness.'
+          ]
+        }
+      : {
+          headline: 'Posible problema de salud',
+          actions: [
+            'Observa si el animal come, se mueve y respira normal.',
+            'Revisa la piel de cerca en la zona del hallazgo.',
+            'Llama a tu veterinario si notas fiebre, bultos o decaimiento.'
+          ]
+        };
+  } else {
+    plan = en
+      ? {
+          headline: 'No signs of a problem',
+          actions: [
+            'Keep checking the herd as usual.',
+            'During fly season, check calves’ navels and recent wounds (castration, dehorning, ear tags).'
+          ]
+        }
+      : {
+          headline: 'No se ven señales de problema',
+          actions: [
+            'Sigue revisando al hato con normalidad.',
+            'En temporada de mosca, revisa ombligos de becerros y heridas recientes (castración, descorne, aretes).'
+          ]
+        };
+  }
+
+  const badPhoto = qualityIssues.some(i => i !== 'no_cattle');
+  if (badPhoto) {
+    plan.actions.unshift(en
+      ? 'Take another sharper, closer photo with good light to confirm this result.'
+      : 'Toma otra foto más nítida, cercana y con buena luz para confirmar este resultado.');
+  }
+  return plan;
 }
 
 export function buildDiagnosticoGeneral({
@@ -261,38 +394,29 @@ export function buildDiagnosticoGeneral({
 
   if (isHealthy && wounds.length === 0) {
     return L === 'en'
-      ? `No disease signs or wounds were detected (precision ${precision}%). The animal appears within normal limits. Keep monitoring and good herd practices.`
-      : `No se detectaron signos de enfermedad ni heridas en el análisis (precisión ${precision}%). El animal presenta un estado aparente dentro de lo normal. Se recomienda mantener la observación y las buenas prácticas de manejo.`;
+      ? `No disease signs or wounds were detected (model confidence ${precision}%). This result is indicative and does not replace a veterinarian.`
+      : `No se detectaron signos de enfermedad ni heridas (confianza del modelo ${precision}%). Este resultado es orientativo y no sustituye a un veterinario.`;
   }
 
   const parts = [];
   if (wounds.length > 0) {
     parts.push(
       L === 'en'
-        ? `${wounds.length} wound(s) detected: ${woundLabels.join(', ')}.`
-        : `Se detectaron ${wounds.length} herida(s): ${woundLabels.join(', ')}.`
+        ? `${wounds.length} possible wound(s): ${woundLabels.join(', ')}.`
+        : `${wounds.length} posible(s) herida(s): ${woundLabels.join(', ')}.`
     );
   }
   if (sortedDiseases.length > 0) {
     parts.push(
       L === 'en'
-        ? `Signs compatible with: ${diseaseLabels.join(', ')}.`
-        : `Signos compatibles con: ${diseaseLabels.join(', ')}.`
+        ? `Possible signs of: ${diseaseLabels.join(', ')}.`
+        : `Posibles signos de: ${diseaseLabels.join(', ')}.`
     );
   }
-  const hallazgos = parts.join(' ');
-  const recomendacion =
-    classification === 'critical'
-      ? (L === 'en' ? 'Priority veterinary review recommended.' : 'Se recomienda revisión veterinaria con prioridad.')
-      : classification === 'suspicious'
-        ? (L === 'en'
-            ? 'Veterinary review or direct inspection recommended to confirm.'
-            : 'Se recomienda revisión veterinaria o inspección directa para confirmar.')
-        : (L === 'en' ? 'Keep observing.' : 'Mantener observación.');
 
   return L === 'en'
-    ? `Decision-support assessment (precision ${precision}%): ${hallazgos} ${recomendacion} This result is indicative and does not replace professional judgment.`
-    : `Diagnóstico de apoyo (precisión ${precision}%): ${hallazgos} ${recomendacion} Este resultado es orientativo y no sustituye el criterio de un profesional.`;
+    ? `Model confidence ${precision}%. ${parts.join(' ')} This result is indicative and does not replace a veterinarian.`
+    : `Confianza del modelo ${precision}%. ${parts.join(' ')} Este resultado es orientativo y no sustituye a un veterinario.`;
 }
 
 export function buildSummaryCopy({
@@ -310,46 +434,44 @@ export function buildSummaryCopy({
       ? { healthy: 'Healthy', suspicious: 'Suspicious', critical: 'Critical' }
       : { healthy: 'Sano', suspicious: 'Sospechoso', critical: 'Crítico' };
   const statusLabel = statusLabels[classification] || classification;
+  const woundLabel = wounds[0] ? getDiagnosisInfo(wounds[0].class, L).label : '';
+  const diseaseLabel = sortedDiseases[0] ? getDiagnosisInfo(sortedDiseases[0].name, L).label : '';
 
   let message = '';
   if (isHealthy && !hasWounds) {
     message = L === 'en'
-      ? 'No diseases or wounds detected.'
-      : 'No se detectaron enfermedades ni heridas.';
+      ? 'No wounds or disease signs were found in this photo.'
+      : 'No se encontraron heridas ni señales de enfermedad en esta foto.';
   } else if (hasWounds && !hasDiseases) {
     message = wounds.length === 1
-      ? (L === 'en'
-          ? `1 wound detected (${(wounds[0].confidence * 100).toFixed(0)}% confidence).`
-          : `Se detectó 1 herida (${(wounds[0].confidence * 100).toFixed(0)}% confianza).`)
+      ? (L === 'en' ? `We found: ${woundLabel}.` : `Encontramos: ${woundLabel}.`)
       : (L === 'en'
-          ? `${wounds.length} wounds detected. Review recommended.`
-          : `Se detectaron ${wounds.length} heridas. Revisión recomendada.`);
+          ? `We found ${wounds.length} areas that look like wounds.`
+          : `Encontramos ${wounds.length} zonas que parecen heridas.`);
   } else if (hasDiseases && !hasWounds) {
     message = sortedDiseases.length === 1
-      ? (L === 'en'
-          ? `Possible sign of: ${sortedDiseases[0].name} (${(sortedDiseases[0].confidence * 100).toFixed(0)}%).`
-          : `Posible signo de: ${sortedDiseases[0].name} (${(sortedDiseases[0].confidence * 100).toFixed(0)}%).`)
+      ? (L === 'en' ? `We found: ${diseaseLabel}.` : `Encontramos: ${diseaseLabel}.`)
       : (L === 'en'
-          ? `Possible disease signs (${sortedDiseases.length} findings). Review recommended.`
-          : `Posibles signos de enfermedad (${sortedDiseases.length} hallazgos). Revisión recomendada.`);
+          ? `We found ${sortedDiseases.length} possible health signs.`
+          : `Encontramos ${sortedDiseases.length} posibles señales de salud.`);
   } else {
     message = L === 'en'
-      ? `${wounds.length} wound(s) and ${sortedDiseases.length} possible disease sign(s) detected. Review recommended.`
-      : `Se detectaron ${wounds.length} herida(s) y ${sortedDiseases.length} posible(s) signo(s) de enfermedad. Revisión recomendada.`;
+      ? `We found ${wounds.length} possible wound(s) and ${sortedDiseases.length} possible health sign(s).`
+      : `Encontramos ${wounds.length} posible(s) herida(s) y ${sortedDiseases.length} posible(s) señal(es) de salud.`;
   }
 
   const healthyDiagnosis =
     L === 'en'
       ? {
           diagnosisLabel: 'No signs detected',
-          symptoms: 'No lesions or disease signs were detected in this analysis.',
-          recommendation: 'Keep monitoring and good herd practices.',
+          symptoms: 'No wounds or disease signs were found in this photo.',
+          recommendation: 'Keep checking the herd as usual.',
           noFindingsLabel: 'No findings'
         }
       : {
-          diagnosisLabel: 'Animal sin signos detectados',
-          symptoms: 'No se detectaron lesiones ni signos de enfermedad en el análisis.',
-          recommendation: 'Mantener observación y buenas prácticas de manejo.',
+          diagnosisLabel: 'Sin señales detectadas',
+          symptoms: 'No se encontraron heridas ni señales de enfermedad en esta foto.',
+          recommendation: 'Sigue revisando al hato con normalidad.',
           noFindingsLabel: 'Sin hallazgos'
         };
 
