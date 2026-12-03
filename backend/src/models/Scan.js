@@ -123,6 +123,16 @@ const scanSchema = new mongoose.Schema({
         width: Number,
         height: Number
       },
+      quality: {
+        ok: Boolean,
+        issues: [String],
+        cattleDetected: Boolean,
+        cattleConfidence: Number,
+        sharpness: Number,
+        brightness: Number
+      },
+      // Versiones de modelos y umbrales usados (trazabilidad)
+      modelVersions: { type: Object },
       // Resumen de indicadores para frontend
       summary: {
         status: String,
@@ -144,9 +154,35 @@ const scanSchema = new mongoose.Schema({
           severity: String,
           rawConfidence: Number
         }],
-        confidencePercent: String
+        diagnoses: [{
+          type: { type: String },
+          id: String,
+          diagnosisLabel: String,
+          precisionPercent: Number,
+          symptoms: String,
+          recommendation: String,
+          severity: String
+        }],
+        confidencePercent: String,
+        modelsAgree: Boolean
       }
     }
+  },
+  // Revisión veterinaria del resultado (base para reentrenar modelos)
+  review: {
+    verdict: {
+      type: String,
+      enum: ['confirmed', 'rejected', 'unsure']
+    },
+    notes: {
+      type: String,
+      maxlength: 500
+    },
+    reviewedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User'
+    },
+    reviewedAt: Date
   },
   status: {
     type: String,

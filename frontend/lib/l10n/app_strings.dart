@@ -184,6 +184,51 @@ class S {
       ? 'AI-assisted result. Does not replace a veterinarian. Consult a professional for a definitive diagnosis.'
       : 'Resultado asistido por IA. No sustituye el criterio de un veterinario. Consulte a un profesional para el diagnóstico definitivo.';
 
+  String get qualityTitle =>
+      _en ? 'Photo check' : 'Revisión de la foto';
+  String get qualityHint => _en
+      ? 'Retake the photo for a more reliable result.'
+      : 'Toma la foto de nuevo para un resultado más confiable.';
+  String qualityIssue(String key) {
+    const en = {
+      'no_cattle': 'No cattle detected in the photo (fine for close-ups).',
+      'blurry': 'The photo looks blurry.',
+      'too_dark': 'The photo is too dark.',
+      'overexposed': 'The photo is overexposed.',
+      'low_resolution': 'Resolution is too low.',
+    };
+    const es = {
+      'no_cattle': 'No se detectó ganado en la foto (normal en acercamientos).',
+      'blurry': 'La foto se ve borrosa.',
+      'too_dark': 'La foto está muy oscura.',
+      'overexposed': 'La foto tiene demasiada luz.',
+      'low_resolution': 'La resolución es muy baja.',
+    };
+    return (_en ? en : es)[key] ?? key;
+  }
+
+  String get reviewTitle =>
+      _en ? 'Veterinary review' : 'Revisión veterinaria';
+  String get reviewHint => _en
+      ? 'Does this result match what you see on the animal? Your answer helps train the models.'
+      : '¿El resultado coincide con lo que ves en el animal? Tu respuesta ayuda a entrenar los modelos.';
+  String get reviewConfirm => _en ? 'Confirm' : 'Confirmar';
+  String get reviewReject => _en ? 'Reject' : 'Descartar';
+  String get reviewUnsure => _en ? 'Unsure' : 'No seguro';
+  String get reviewNotes =>
+      _en ? 'Notes (optional)' : 'Notas (opcional)';
+  String get reviewSaved => _en ? 'Review saved' : 'Revisión guardada';
+  String get reviewError =>
+      _en ? 'Could not save the review' : 'No se pudo guardar la revisión';
+  String reviewCurrent(String verdict) {
+    final label = switch (verdict) {
+      'confirmed' => reviewConfirm,
+      'rejected' => reviewReject,
+      _ => reviewUnsure,
+    };
+    return _en ? 'Current review: $label' : 'Revisión actual: $label';
+  }
+
   String woundLabel(String key) {
     const es = {
       'pressure-wound': 'Herida por presión',

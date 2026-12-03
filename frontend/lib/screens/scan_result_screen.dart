@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_strings.dart';
+import '../services/api_service.dart';
+import '../theme/cattleguard_theme.dart';
 import '../widgets/language_toggle.dart';
 
 class ScanResultScreen extends StatelessWidget {
@@ -30,6 +32,10 @@ class ScanResultScreen extends StatelessWidget {
     final imageDimensions = combined?['imageDimensions'] as Map<String, dynamic>?;
     final imgW = (imageDimensions?['width'] as num?)?.toDouble() ?? 640.0;
     final imgH = (imageDimensions?['height'] as num?)?.toDouble() ?? 640.0;
+    final quality = combined?['quality'] as Map<String, dynamic>?;
+    final qualityIssues = (quality?['issues'] as List<dynamic>? ?? []).cast<String>();
+    final scanId = scan['_id'] as String?;
+    final review = scan['review'] as Map<String, dynamic>?;
 
     return Scaffold(
       appBar: AppBar(
@@ -113,6 +119,10 @@ class ScanResultScreen extends StatelessWidget {
                 ],
               ),
             ),
+            if (qualityIssues.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _QualityCard(issues: qualityIssues),
+            ],
             if (diagnosticoGeneral != null && diagnosticoGeneral.isNotEmpty) ...[
               const SizedBox(height: 16),
               Text(
@@ -317,6 +327,14 @@ class ScanResultScreen extends StatelessWidget {
                 }).toList(),
               ),
             ],
+            if (scanId != null) ...[
+              const SizedBox(height: 24),
+              _ReviewCard(
+                scanId: scanId,
+                initialVerdict: review?['verdict'] as String?,
+                initialNotes: review?['notes'] as String?,
+              ),
+            ],
             const SizedBox(height: 24),
             OutlinedButton.icon(
               onPressed: () => Navigator.of(context).pop(),
@@ -392,6 +410,133 @@ class ScanResultScreen extends StatelessWidget {
   }
 }
 
+class _QualityCard extends StatelessWidget {
+  final List<String> issues;
+
+  const _QualityCard({required this.issues});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: CG.amberSoft.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: CG.amber.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.photo_camera_outlined, color: CG.amber, size: 20),
+              const SizedBox(width: 8),
+              Text(s.qualityTitle, style: const TextStyle(fontWeight: FontWeight.w700, color: CG.ink)),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ...issues.map((i) => Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Text('→ ${s.qualityIssue(i)}', style: const TextStyle(fontSize: 13, color: CG.ink)),
+              )),
+          const SizedBox(height: 4),
+          Text(s.qualityHint, style: const TextStyle(fontSize: 12, color: CG.muted)),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewCard extends StatefulWidget {
+  final String scanId;
+  final String? initialVerdict;
+  final String? initialNotes;
+
+  const _ReviewCard({required this.scanId, this.initialVerdict, this.initialNotes});
+
+  @override
+  State<_ReviewCard> createState() => _ReviewCardState();
+}
+
+class _ReviewCardState extends State<_ReviewCard> {
+  late final TextEditingController _notes = TextEditingController(text: widget.initialNotes ?? '');
+  String? _verdict;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _verdict = widget.initialVerdict;
+  }
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(String verdict) async {
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    final res = await ApiService.reviewScan(widget.scanId, verdict: verdict, notes: _notes.text.trim());
+    if (!mounted) return;
+    final ok = res['success'] == true;
+    setState(() {
+      _saving = false;
+      if (ok) _verdict = verdict;
+    });
+    messenger.showSnackBar(SnackBar(content: Text(ok ? s.reviewSaved : s.reviewError)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    Widget option(String verdict, String label, IconData icon) {
+      final onPressed = _saving ? null : () => _submit(verdict);
+      return _verdict == verdict
+          ? FilledButton.icon(onPressed: onPressed, icon: Icon(icon, size: 18), label: Text(label))
+          : OutlinedButton.icon(onPressed: onPressed, icon: Icon(icon, size: 18), label: Text(label));
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(s.reviewTitle, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            Text(s.reviewHint, style: const TextStyle(fontSize: 13, color: CG.muted)),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _notes,
+              maxLength: 500,
+              maxLines: 2,
+              decoration: InputDecoration(labelText: s.reviewNotes),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                option('confirmed', s.reviewConfirm, Icons.check),
+                option('rejected', s.reviewReject, Icons.close),
+                option('unsure', s.reviewUnsure, Icons.help_outline),
+              ],
+            ),
+            if (_verdict != null) ...[
+              const SizedBox(height: 8),
+              Text(s.reviewCurrent(_verdict!), style: const TextStyle(fontSize: 12, color: CG.muted)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ImageWithOverlays extends StatelessWidget {
   final String imageUrl;
   final List<dynamic> wounds;
@@ -440,13 +585,13 @@ class _ImageWithOverlays extends StatelessWidget {
                 final confidence = (map['confidence'] as num?)?.toDouble() ?? 0.0;
                 final classKey = map['class'] as String? ?? 'wound';
                 final label = labelFor(classKey);
+                const color = Colors.orange;
                 final left = x - widthPx / 2;
                 final top = y - heightPx / 2;
                 final leftD = offsetX + left * scale;
                 final topD = offsetY + top * scale;
                 final widthD = widthPx * scale;
                 final heightD = heightPx * scale;
-                final color = confidence > 0.6 ? Colors.red : Colors.orange;
                 return Positioned(
                   left: leftD,
                   top: topD,

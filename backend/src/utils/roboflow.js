@@ -28,6 +28,29 @@ const WOUND_PROJECT = process.env.ROBOFLOW_WOUND_PROJECT || 'wound-object-detect
 const WOUND_VERSION = process.env.ROBOFLOW_WOUND_VERSION || '1';
 const WOUND_URL = `https://detect.roboflow.com/${WOUND_PROJECT}/${WOUND_VERSION}`;
 
+// Modelo 4: detector general COCO, solo para verificar que hay una vaca en la foto
+const CATTLE_MODEL = process.env.ROBOFLOW_CATTLE_MODEL || 'coco/3';
+const CATTLE_URL = `https://detect.roboflow.com/${CATTLE_MODEL}`;
+
+// El modelo de heridas está entrenado con heridas humanas: sus hallazgos nunca son "critical"
+// hasta reemplazarlo por un modelo validado en ganado.
+export const THRESHOLDS = {
+  diseaseMin: 0.5,
+  diseaseCritical: 0.8,
+  woundMin: 0.5,
+  cattleMin: 0.4
+};
+
+const HEALTHY_CLASSES = ['healthy', 'normal', 'sano', 'unlabeled'];
+const isHealthyClass = (name) => HEALTHY_CLASSES.includes(String(name || '').toLowerCase());
+
+const MODEL_VERSIONS = {
+  disease1: `${MODEL1_PROJECT}/${MODEL1_VERSION}`,
+  disease2: `${MODEL2_PROJECT}/${MODEL2_VERSION}`,
+  wound: `${WOUND_PROJECT}/${WOUND_VERSION}`,
+  cattle: CATTLE_MODEL
+};
+
 /**
  * Analiza una imagen con un modelo específico de Roboflow
  * @param {string} imageUrl - URL de la imagen a analizar
@@ -59,9 +82,6 @@ async function analyzeWithModel(imageUrl, modelUrl, modelName) {
         }
       }
     );
-
-    // Debug: ver respuesta completa de Roboflow
-    console.log(`Roboflow response (${modelName}):`, JSON.stringify(response.data, null, 2));
 
     // La respuesta puede tener diferentes formatos según el modelo
     const data = response.data || {};
@@ -102,15 +122,23 @@ async function analyzeWithModel(imageUrl, modelUrl, modelName) {
         : 0;
     }
 
-    // Extraer clases: usar predicted_classes si existe, sino extraer de predictions
-    let classes = predictedClasses.length > 0 
-      ? predictedClasses 
-      : [...new Set(predictions.map(p => p.class).filter(Boolean))];
+    // Clases predichas: en clasificación solo cuentan las que Roboflow marca (o la ganadora)
+    let classes;
+    if (predictedClasses.length > 0) {
+      classes = predictedClasses;
+    } else if (topPrediction) {
+      classes = [topPrediction.class];
+    } else {
+      classes = [...new Set(predictions.map(p => p.class).filter(Boolean))];
+    }
 
     const imageWidth = data.image?.width ?? null;
     const imageHeight = data.image?.height ?? null;
 
+    console.log(`Roboflow ${modelName}: ${predictions.length} predicciones, clases: ${classes.join(', ') || '—'}`);
+
     return {
+      type: topPrediction ? 'classification' : 'detection',
       detections: predictions || [],
       confidence: avgConfidence,
       classes,
@@ -151,19 +179,33 @@ export async function analyzeWithWoundModel(imageUrl) {
 }
 
 /**
+ * Hallazgos de enfermedad de un modelo: en clasificación solo las clases predichas,
+ * en detección todas las cajas; en ambos casos sin clases sanas y sobre el umbral.
+ */
+function diseaseFindings(result, modelName) {
+  const candidates = result.type === 'classification'
+    ? result.detections.filter(d => result.classes.includes(d.class))
+    : result.detections;
+  return candidates
+    .filter(d => d.class && !isHealthyClass(d.class) && d.confidence >= THRESHOLDS.diseaseMin)
+    .map(d => ({ name: d.class, confidence: d.confidence, model: modelName }));
+}
+
+/**
  * Analiza una imagen con los tres modelos (enfermedades + heridas) y combina resultados
  * @param {string} imageUrl - URL de la imagen a analizar
- * @param {{ lang?: string }} [options]
+ * @param {{ lang?: string, imageQuality?: Object|null }} [options]
  * @returns {Promise<{model1: Object, model2: Object, wound: Object, combined: Object}>}
  */
 export async function analyzeWithBothModels(imageUrl, options = {}) {
   const lang = pickLang(options.lang);
   try {
-    // Analizar con los tres modelos en paralelo
-    const [result1, result2, resultWound] = await Promise.allSettled([
+    // Analizar con los modelos en paralelo
+    const [result1, result2, resultWound, resultCattle] = await Promise.allSettled([
       analyzeWithModel1(imageUrl),
       analyzeWithModel2(imageUrl),
-      analyzeWithWoundModel(imageUrl)
+      analyzeWithWoundModel(imageUrl),
+      analyzeWithModel(imageUrl, CATTLE_URL, 'cattle-check')
     ]);
 
     // Extraer resultados (o valores por defecto si falló)
@@ -185,7 +227,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
 
     // Heridas detectadas (object detection: cada detección tiene class, confidence, x, y, width, height)
     const wounds = woundResult.detections
-      .filter(d => d.confidence > 0.4)
+      .filter(d => d.confidence >= THRESHOLDS.woundMin)
       .map(d => ({
         class: d.class || 'wound',
         confidence: d.confidence,
@@ -200,31 +242,10 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
     const allDetections = [...model1Result.detections, ...model2Result.detections];
     const allClasses = [...new Set([...model1Result.classes, ...model2Result.classes])];
     
-    // Clases que indican animal sano (no son enfermedades)
-    const healthyClasses = ['healthy', 'normal', 'sano', 'Unlabeled'];
-    
-    // Extraer enfermedades detectadas (excluyendo clases "sanas")
-    const diseases = [];
-    
-    model1Result.detections.forEach(det => {
-      if (det.class && !healthyClasses.includes(det.class) && det.confidence > 0.2) {
-        diseases.push({
-          name: det.class,
-          confidence: det.confidence,
-          model: 'cattle-diseases'
-        });
-      }
-    });
-    
-    model2Result.detections.forEach(det => {
-      if (det.class && !healthyClasses.includes(det.class) && det.confidence > 0.2) {
-        diseases.push({
-          name: det.class,
-          confidence: det.confidence,
-          model: 'cow-diseases'
-        });
-      }
-    });
+    const diseases = [
+      ...diseaseFindings(model1Result, 'cattle-diseases'),
+      ...diseaseFindings(model2Result, 'cow-diseases')
+    ];
 
     // Eliminar duplicados y mantener la mayor confianza
     const uniqueDiseases = {};
@@ -237,34 +258,37 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
     const sortedDiseases = Object.values(uniqueDiseases)
       .sort((a, b) => b.confidence - a.confidence);
 
-    const predictedClasses = allClasses.filter(c => !healthyClasses.includes(c));
-    const isHealthy = allClasses.some(c => healthyClasses.includes(c)) && predictedClasses.length === 0;
-    
-    const topDisease = sortedDiseases[0];
-    const topConfidence = topDisease ? topDisease.confidence : 0;
-    
-    // Clasificación final (enfermedades)
+    const isHealthy = sortedDiseases.length === 0 && wounds.length === 0;
+
+    const topConfidence = sortedDiseases[0]?.confidence || 0;
+    const topWoundConfidence = wounds[0]?.confidence || 0;
+
+    // Clasificación final: crítico solo con enfermedad de alta confianza, cualquier otro hallazgo es sospechoso
     let classification = 'healthy';
-    if (sortedDiseases.length > 0) {
-      if (topConfidence > 0.7) {
-        classification = 'critical';
-      } else if (topConfidence > 0.4) {
-        classification = 'suspicious';
-      } else {
-        classification = 'suspicious';
-      }
+    if (topConfidence >= THRESHOLDS.diseaseCritical) {
+      classification = 'critical';
+    } else if (!isHealthy) {
+      classification = 'suspicious';
     }
 
-    // Si se detectaron heridas, subir al menos a suspicious
-    const topWoundConfidence = wounds.length > 0 ? wounds[0].confidence : 0;
-    if (wounds.length > 0) {
-      if (topWoundConfidence > 0.6) {
-        classification = 'critical';
-      } else if (classification === 'healthy') {
-        classification = 'suspicious';
-      }
-    }
-    
+    // Verificación de foto: calidad (si se recibió) + presencia de ganado
+    const cattle = resultCattle.status === 'fulfilled'
+      ? resultCattle.value.detections.filter(d => d.class === 'cow')
+      : null;
+    const cattleConfidence = cattle ? Math.max(0, ...cattle.map(d => d.confidence)) : null;
+    const cattleDetected = cattle ? cattleConfidence >= THRESHOLDS.cattleMin : null;
+    const imageQuality = options.imageQuality || null;
+    const qualityIssues = [...(imageQuality?.issues || [])];
+    if (cattleDetected === false) qualityIssues.push('no_cattle');
+    const quality = {
+      ok: qualityIssues.length === 0,
+      issues: qualityIssues,
+      cattleDetected,
+      cattleConfidence,
+      sharpness: imageQuality?.sharpness ?? null,
+      brightness: imageQuality?.brightness ?? null
+    };
+
     const combinedConfidence = isHealthy 
       ? model1Result.confidence 
       : Math.max(topConfidence, topWoundConfidence);
@@ -283,9 +307,11 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
     });
 
     // Consenso entre modelos de enfermedades (mejora credibilidad / precisión percibida)
-    const model1HasFindings = (model1Result.classes || []).some(c => !healthyClasses.includes(c));
-    const model2HasFindings = (model2Result.classes || []).some(c => !healthyClasses.includes(c));
+    const model1HasFindings = (model1Result.classes || []).some(c => !isHealthyClass(c));
+    const model2HasFindings = (model2Result.classes || []).some(c => !isHealthyClass(c));
     const modelsAgree = model1HasFindings === model2HasFindings;
+
+    const diseaseSeverity = (c) => c >= THRESHOLDS.diseaseCritical ? 'critical' : 'suspicious';
 
     const indicators = [];
     const diagnoses = [];
@@ -298,7 +324,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         id: w.class,
         label: info.label,
         value: precisionPercent.toString() + '%',
-        severity: w.confidence > 0.6 ? 'critical' : 'suspicious',
+        severity: 'suspicious',
         rawConfidence: w.confidence
       });
       diagnoses.push({
@@ -308,7 +334,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         precisionPercent,
         symptoms: info.symptoms,
         recommendation: info.recommendation,
-        severity: w.confidence > 0.6 ? 'critical' : 'suspicious'
+        severity: 'suspicious'
       });
     });
 
@@ -320,7 +346,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         id: d.name,
         label: info.label,
         value: precisionPercent.toString() + '%',
-        severity: d.confidence > 0.7 ? 'critical' : d.confidence > 0.4 ? 'suspicious' : 'low',
+        severity: diseaseSeverity(d.confidence),
         rawConfidence: d.confidence
       });
       diagnoses.push({
@@ -330,7 +356,7 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         precisionPercent,
         symptoms: info.symptoms,
         recommendation: info.recommendation,
-        severity: d.confidence > 0.7 ? 'critical' : d.confidence > 0.4 ? 'suspicious' : 'low'
+        severity: diseaseSeverity(d.confidence)
       });
     });
 
@@ -395,6 +421,8 @@ export async function analyzeWithBothModels(imageUrl, options = {}) {
         woundsCount: wounds.length,
         imageDimensions,
         isHealthy,
+        quality,
+        modelVersions: { ...MODEL_VERSIONS, thresholds: THRESHOLDS },
         summary
       }
     };

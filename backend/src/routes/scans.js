@@ -7,6 +7,21 @@ import { uploadImage } from '../utils/cloudinary.js';
 import { analyzeWithBothModels } from '../utils/roboflow.js';
 import { sendAlert } from '../utils/whatsapp.js';
 import { pickLang } from '../utils/diagnosis_i18n.js';
+import { checkImageQuality } from '../utils/image_quality.js';
+
+const REVIEW_VERDICTS = ['confirmed', 'rejected', 'unsure'];
+
+function qualityOnly(imageQuality) {
+  if (!imageQuality) return undefined;
+  return {
+    ok: imageQuality.ok,
+    issues: imageQuality.issues,
+    cattleDetected: null,
+    cattleConfidence: null,
+    sharpness: imageQuality.sharpness,
+    brightness: imageQuality.brightness
+  };
+}
 
 function resolveLang(req) {
   const fromBody = req.body?.lang;
@@ -42,7 +57,7 @@ async function updateAnimalDiagnosis(animal, scans) {
     if (classification === 'critical') criticalCount++;
     else if (classification === 'suspicious') suspiciousCount++;
 
-    if (confidence > maxConfidence) {
+    if (classification !== 'healthy' && confidence > maxConfidence) {
       maxConfidence = confidence;
     }
 
@@ -149,7 +164,10 @@ router.post('/', optionalAuth, upload.fields([
       uploadPromises.push(uploadImage(rgbFile.buffer, 'scans/thermal'));
     }
 
-    const [rgbUrl, thermalUrl] = await Promise.all(uploadPromises);
+    const [[rgbUrl, thermalUrl], imageQuality] = await Promise.all([
+      Promise.all(uploadPromises),
+      checkImageQuality(rgbFile.buffer)
+    ]);
 
     const lang = resolveLang(req);
     const fallbackCopy = lang === 'en'
@@ -204,11 +222,11 @@ router.post('/', optionalAuth, upload.fields([
 
     try {
       // Analizar con ambos modelos (cattle-diseases y cow-diseases)
-      const analysis = await analyzeWithBothModels(rgbUrl, { lang });
+      const analysis = await analyzeWithBothModels(rgbUrl, { lang, imageQuality });
       aiResults = analysis;
     } catch (error) {
       console.error('Error en análisis de IA:', error.message);
-      // Continuar aunque falle el análisis
+      aiResults.combined.quality = qualityOnly(imageQuality);
     }
 
     // Obtener metadata opcional
@@ -385,16 +403,18 @@ router.post('/batch', optionalAuth, upload.fields([
 
     const processOne = async (rgbFile, thermalFileOrNull, index) => {
       const thermalBuffer = thermalFileOrNull ? thermalFileOrNull.buffer : rgbFile.buffer;
-      const [rgbUrl, thermalUrl] = await Promise.all([
+      const [rgbUrl, thermalUrl, imageQuality] = await Promise.all([
         uploadImage(rgbFile.buffer, 'scans/rgb'),
-        uploadImage(thermalBuffer, 'scans/thermal')
+        uploadImage(thermalBuffer, 'scans/thermal'),
+        checkImageQuality(rgbFile.buffer)
       ]);
       let aiResults = defaultAiResults(batchLang);
       try {
-        const analysis = await analyzeWithBothModels(rgbUrl, { lang: batchLang });
+        const analysis = await analyzeWithBothModels(rgbUrl, { lang: batchLang, imageQuality });
         aiResults = analysis;
       } catch (err) {
         console.error(`Error análisis batch imagen ${index + 1}:`, err.message);
+        aiResults.combined.quality = qualityOnly(imageQuality);
       }
       const scan = await Scan.create({
         user: req.user._id,
@@ -542,6 +562,50 @@ router.get('/:id', optionalAuth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error al obtener escaneo',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * PATCH /api/scans/:id/review
+ * Guarda la revisión veterinaria: { verdict: 'confirmed'|'rejected'|'unsure', notes? }
+ */
+router.patch('/:id/review', optionalAuth, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'ID de escaneo inválido' });
+    }
+
+    const { verdict, notes } = req.body || {};
+    if (!REVIEW_VERDICTS.includes(verdict)) {
+      return res.status(400).json({
+        success: false,
+        message: `verdict debe ser uno de: ${REVIEW_VERDICTS.join(', ')}`
+      });
+    }
+
+    const scan = await Scan.findById(req.params.id);
+    if (!scan) {
+      return res.status(404).json({ success: false, message: 'Escaneo no encontrado' });
+    }
+    if (scan.user.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'No autorizado para revisar este escaneo' });
+    }
+
+    scan.review = {
+      verdict,
+      notes: typeof notes === 'string' ? notes.trim().slice(0, 500) : undefined,
+      reviewedBy: req.user._id,
+      reviewedAt: new Date()
+    };
+    await scan.save();
+
+    res.status(200).json({ success: true, scan });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error al guardar revisión',
       error: error.message
     });
   }

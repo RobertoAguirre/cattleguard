@@ -132,6 +132,23 @@ class ApiService {
     return _parseJson(r);
   }
 
+  /// PATCH /api/scans/:id/review
+  static Future<Map<String, dynamic>> reviewScan(
+    String id, {
+    required String verdict,
+    String? notes,
+  }) async {
+    final r = await http.patch(
+      Uri.parse('$baseUrl/scans/$id/review'),
+      headers: _headers,
+      body: jsonEncode({
+        'verdict': verdict,
+        if (notes != null && notes.isNotEmpty) 'notes': notes,
+      }),
+    );
+    return _parseJson(r);
+  }
+
   static Map<String, dynamic> _parseJson(http.Response r) {
     final body = r.body;
     if (body.isEmpty) return {'_status': r.statusCode};
