@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>CT-2026-058 · Plan de despliegue y requerimientos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_base.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand-row">
+        <div class="brand">CattleGuard</div>
+        <img class="logo-cc" src="changeandcode-logo.png" alt="change and code" />
+      </div>
+      <div class="meta">CT-2026-058 · Pilotos para la adopción de innovación abierta</div>
+      <h1>Plan de despliegue y atención de requerimientos técnicos</h1>
+      <p class="sub">Plan operativo del MVP hacia un prototipo de estación de campo. Define fases, requerimientos y mecanismo de atención técnica.</p>
+      <span class="badge">Etapa: MVP · Corte: 3 de diciembre de 2026</span>
+    </header>
+
+    <h2>1. Propósito del plan</h2>
+    <p>
+      Ordenar el despliegue técnico de CattleGuard partiendo del <strong>MVP ya publicado</strong> y proyectando los requerimientos para construir y probar un prototipo de <strong>CattleGuard Station</strong> (manga + cámaras RGB/térmica), en el marco del piloto de innovación abierta CT-2026-058.
+    </p>
+
+    <h2>2. Fases de despliegue</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Fase</th>
+          <th>Descripción</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>F0 · MVP cloud</strong></td>
+          <td>App + API + IA + historial de escaneos. Pruebas con fotografías. UI EN/ES.</td>
+          <td>En operación (MVP)</td>
+        </tr>
+        <tr>
+          <td><strong>F1 · Estabilización MVP</strong></td>
+          <td>Ajustes de usabilidad, mensajes, evidencia visual (overlays), documentación y demos controladas.</td>
+          <td>En curso</td>
+        </tr>
+        <tr>
+          <td><strong>F2 · Preparación Station</strong></td>
+          <td>Especificación de manga/portal, cámaras, FLIR, NUC/PC industrial, energía y conectividad.</td>
+          <td>Planificada</td>
+        </tr>
+        <tr>
+          <td><strong>F3 · Prototipo en sitio</strong></td>
+          <td>Integración hardware-software, cribado en dos capas, pruebas en rancho/aliado.</td>
+          <td>Pendiente de acceso a campo</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Requerimientos técnicos</h2>
+    <h3>3.1 Ya cubiertos por el MVP</h3>
+    <ul>
+      <li>Backend en la nube (Render) con endpoint de escaneos.</li>
+      <li>Frontend web/móvil para captura o carga de imagen RGB (térmica opcional en flujo).</li>
+      <li>Pipeline de visión (modelos de enfermedad y heridas).</li>
+      <li>Persistencia de resultados e imágenes.</li>
+      <li>Localización EN/ES para demos y documentación.</li>
+    </ul>
+
+    <h3>3.2 Requerimientos para el prototipo Station</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Componente</th>
+          <th>Requisito</th>
+          <th>Función</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Manga / chute</td>
+          <td>Portal de paso controlado</td>
+          <td>Geometría repetible de captura</td>
+        </tr>
+        <tr>
+          <td>Cámaras RGB</td>
+          <td>1–2 cámaras de perfil / zona de interés</td>
+          <td>Cribado visual de heridas y signos</td>
+        </tr>
+        <tr>
+          <td>Cámara térmica FLIR</td>
+          <td>Captura de temperatura superficial</td>
+          <td>Contexto térmico junto al RGB</td>
+        </tr>
+        <tr>
+          <td>Cómputo en sitio</td>
+          <td>NUC / PC industrial</td>
+          <td>Orquestación local y enlace a API</td>
+        </tr>
+        <tr>
+          <td>Identificación (opcional)</td>
+          <td>RFID / ID de animal</td>
+          <td>Trazabilidad por individuo</td>
+        </tr>
+        <tr>
+          <td>Conectividad</td>
+          <td>Red estable o modo buffer</td>
+          <td>Subida de escaneos y alertas</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Atención de requerimientos técnicos</h2>
+    <div class="panel">
+      <ol>
+        <li><strong>Registro:</strong> el requerimiento se documenta (bug, mejora, hardware, integración).</li>
+        <li><strong>Clasificación:</strong> crítico / alto / medio / bajo según impacto en demo MVP o en diseño Station.</li>
+        <li><strong>Asignación:</strong> responsable técnico (software, IA, hardware/campo).</li>
+        <li><strong>Resolución:</strong> cambio en código, configuración, documentación o especificación de prototipo.</li>
+        <li><strong>Verificación:</strong> prueba en MVP desplegado o checklist del prototipo.</li>
+        <li><strong>Cierre:</strong> evidencia breve (captura, nota de release o actualización de plan).</li>
+      </ol>
+    </div>
+
+    <h2>5. Criterios de éxito por etapa</h2>
+    <ul>
+      <li><strong>MVP:</strong> flujo completo reproducible; resultados EN/ES; disclaimer visible; demos estables.</li>
+      <li><strong>Station (prototipo):</strong> captura dual en manga; al menos un ciclo de prueba documentado; lecciones de campo registradas.</li>
+    </ul>
+
+    <div class="note">
+      <strong>Principio del plan:</strong> no se compromete un despliegue masivo. El plan prioriza un MVP sólido y un prototipo de estación verificable, alineado al conocimiento compartido con el programa de que el proyecto está en etapa MVP.
+    </div>
+
+    <h2>6. Contacto técnico</h2>
+    <p>
+      Roberto Aguirre Rodríguez · change and code<br />
+      raguirre@changeandcode.com · +52 614 173 1455
+    </p>
+
+    <div class="footer">
+      <div><strong>CattleGuard</strong> · Plan de despliegue técnico</div>
+      <div>CT-2026-058 · Documento 2/3</div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+Se selecciona "Ambas (Económica y En Especie)" conforme al C04 del FECTI 2026: si hay aportación en especie, debe incluirse al menos 10% en numerario. El desglose es 50/50, acotado a consolidar un MVP existente hacia la primera validación en campo en Chihuahua, sin sobredimensionar el spinoff.
+
+MONTO A SOLICITAR (FECTI): $100,000.00 (50%). Se destinará prioritariamente a lo que el proponente aún no cubre: (1) cámaras térmicas FLIR y accesorios; (2) smartphones Android compatibles para corral; (3) trabajo de campo (visitas a ranchos, traslados y viáticos); (4) validación veterinaria/técnica puntual y operación en nube en pilotos. Hoy solo hay pruebas con fotografías estáticas; con este apoyo se hará, por primera vez, captura RGB-térmica en condiciones reales e integración de temperatura/hotspots al diagnóstico de apoyo para gusano barrenador y padecimientos bovinos.
+
+APORTACIÓN DEL APLICANTE: $100,000.00 (50%):
+
+NUMERARIO: $10,000.00 (10% de la aportación concurrente). Aportación líquida mínima para gastos elegibles (operación inicial, imprevistos menores de campo, consumibles o coparte de servicios), cumpliendo el requisito de numerario al combinar especie.
+
+ESPECIE: $90,000.00 (90% de la aportación concurrente). Valuación del desarrollo tecnológico previo de CattleGuard (GUSANO): app Flutter web/móvil; API Node.js/Express en Render; visión artificial para enfermedades y heridas bovinas; evidencias y resultados accionables (sano/sospechoso/crítico); pruebas con fotos estáticas; capacidad técnica y cómputo existentes. No es egreso adicional de caja por $90,000.00, sino el activo ya invertido, para que FECTI financie FLIR y validación en campo.
+
+TOTAL DEL PROYECTO: $200,000.00. Dos etapas (hasta 6 meses c/u): integrar FLIR, ejecutar pilotos en Chihuahua, calibrar umbrales con evidencia real y emitir reportes de sospecha útiles para ganadero y MVZ (SENASICA/USDA-APHIS). Cotizaciones, evidencia del MVP y soporte del numerario se anexarán en Documentos. Enfoque de consol

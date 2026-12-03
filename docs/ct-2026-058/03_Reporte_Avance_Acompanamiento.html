@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>CT-2026-058 · Reporte de avance del acompañamiento técnico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_base.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand-row">
+        <div class="brand">CattleGuard</div>
+        <img class="logo-cc" src="changeandcode-logo.png" alt="change and code" />
+      </div>
+      <div class="meta">CT-2026-058 · Pilotos para la adopción de innovación abierta</div>
+      <h1>Reporte de avance del acompañamiento técnico</h1>
+      <p class="sub">Corte de avance del MVP CattleGuard: logros técnicos, trabajo en curso y pendientes hacia el prototipo de estación.</p>
+      <span class="badge">Etapa: MVP · Corte: 3 de diciembre de 2026</span>
+    </header>
+
+    <h2>1. Resumen ejecutivo</h2>
+    <p>
+      CattleGuard mantiene un <strong>MVP funcional en nube</strong>, con acompañamiento técnico enfocado en estabilizar el producto digital, documentar capacidades reales y preparar el diseño del prototipo <strong>CattleGuard Station</strong> (manga + RGB + FLIR). No se reporta aún operación de piloto en rancho; el avance corresponde a software desplegado, demos y planeación de hardware de campo.
+    </p>
+
+    <h2>2. Avances completados</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Ítem</th>
+          <th>Detalle</th>
+          <th>Evidencia / estado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>MVP desplegado</td>
+          <td>API Node/Express + app Flutter web/móvil</td>
+          <td>Publicado (Render / build web)</td>
+        </tr>
+        <tr>
+          <td>Pipeline de IA</td>
+          <td>Modelos en paralelo: enfermedades + detección de heridas</td>
+          <td>Operativo en escaneos</td>
+        </tr>
+        <tr>
+          <td>Resultados de apoyo</td>
+          <td>Clasificación, confianza, síntomas, overlays, disclaimer</td>
+          <td>Visible en UI de resultado</td>
+        </tr>
+        <tr>
+          <td>Bilingüe EN/ES</td>
+          <td>UI y textos de diagnóstico según idioma; default inglés</td>
+          <td>Integrado y desplegado</td>
+        </tr>
+        <tr>
+          <td>Pruebas con imágenes</td>
+          <td>Escaneos de demostración con fotografías de ganado</td>
+          <td>Realizado</td>
+        </tr>
+        <tr>
+          <td>Documentación de interés</td>
+          <td>Pitch deck con pantallas reales y roadmap Station</td>
+          <td>Disponible para stakeholders</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Trabajo en curso</h2>
+    <ul>
+      <li>Estabilización de demos y materiales en inglés para interlocutores internacionales / regulatorios.</li>
+      <li>Definición técnica del prototipo Station: portal en manga, captura dual, cribado en dos capas.</li>
+      <li>Identificación de aliados y condiciones de acceso a campo para validar el prototipo.</li>
+      <li>Acompañamiento documental del programa CT-2026-058 (este paquete de reportes).</li>
+    </ul>
+
+    <h2>4. Pendientes (siguientes hitos)</h2>
+    <div class="panel">
+      <ol>
+        <li>Integrar temperatura FLIR dentro del ciclo de decisión (hoy la térmica puede capturarse/almacenarse; el foco de IA sigue en RGB).</li>
+        <li>Construir/armar el prototipo físico de estación en manga.</li>
+        <li>Ejecutar prueba controlada en sitio y documentar hallazgos.</li>
+        <li>Afinar umbrales y protocolo de uso con feedback de campo.</li>
+      </ol>
+    </div>
+
+    <h2>5. Indicadores de avance (MVP)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Indicador</th>
+          <th>Observación al corte</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Disponibilidad del MVP</td>
+          <td>Servicio en nube disponible para demos y pruebas.</td>
+        </tr>
+        <tr>
+          <td>Cobertura funcional</td>
+          <td>Captura/carga → análisis → resultado → historial.</td>
+        </tr>
+        <tr>
+          <td>Listo para campo</td>
+          <td>Parcial: software sí; hardware Station pendiente.</td>
+        </tr>
+        <tr>
+          <td>Madurez aproximada</td>
+          <td>TRL ~4; meta de prototipo de campo TRL 5–6.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>6. Riesgos y mitigación observada</h2>
+    <ul>
+      <li><strong>Expectativa vs MVP:</strong> se comunica con claridad que es cribado de apoyo, no diagnóstico veterinario definitivo.</li>
+      <li><strong>Generalización de modelos:</strong> se requieren más imágenes de campo locales para robustecer detección (incluye foco en heridas/miasis).</li>
+      <li><strong>Dependencia de hardware:</strong> el salto de valor operativo está ligado a Station; se mitiga avanzando especificación en paralelo al MVP.</li>
+    </ul>
+
+    <div class="note">
+      <strong>Conclusión del corte:</strong> el acompañamiento técnico muestra avance tangible en el MVP digital y una ruta definida hacia el prototipo de estación. El siguiente valor del programa se concentra en habilitar condiciones para construir y probar ese prototipo en entorno real.
+    </div>
+
+    <h2>7. Contacto</h2>
+    <p>
+      Roberto Aguirre Rodríguez · change and code<br />
+      raguirre@changeandcode.com · +52 614 173 1455
+    </p>
+
+    <div class="footer">
+      <div><strong>CattleGuard</strong> · Reporte de avance técnico</div>
+      <div>CT-2026-058 · Documento 3/3</div>
+    </div>
+  </div>
+</body>
+</html>

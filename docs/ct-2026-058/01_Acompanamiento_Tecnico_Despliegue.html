@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>CT-2026-058 · Acompañamiento técnico para el despliegue</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="_base.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand-row">
+        <div class="brand">CattleGuard</div>
+        <img class="logo-cc" src="changeandcode-logo.png" alt="change and code" />
+      </div>
+      <div class="meta">CT-2026-058 · Pilotos para la adopción de innovación abierta</div>
+      <h1>Reporte de acompañamiento técnico para el despliegue de la solución</h1>
+      <p class="sub">Documento de acompañamiento en etapa MVP. Describe el soporte técnico orientado a preparar el despliegue y la evolución hacia un prototipo de estación de campo.</p>
+      <span class="badge">Etapa: MVP · Corte: 3 de diciembre de 2026</span>
+    </header>
+
+    <h2>1. Objetivo del acompañamiento</h2>
+    <p>
+      Acompañar técnicamente a CattleGuard en su etapa de <strong>MVP</strong> para asegurar que la solución desplegada en nube sea estable, documentada y preparada para un futuro piloto de campo (estación en manga con cámaras RGB y térmica FLIR), sin asumir que el despliegue en rancho ya está en operación.
+    </p>
+
+    <h2>2. Solución acompañada (estado real)</h2>
+    <div class="panel">
+      <p><strong>CattleGuard</strong> es una plataforma de cribado asistido por IA para detectar signos de enfermedad y heridas en ganado bovino, con prioridad en indicadores asociados a gusano barrenador (<em>Cochliomyia hominivorax</em>).</p>
+      <ul>
+        <li><strong>Cliente:</strong> app Flutter (web y móvil), interfaz bilingüe EN/ES.</li>
+        <li><strong>Backend:</strong> API Node.js/Express publicada en Render.</li>
+        <li><strong>IA:</strong> análisis de imagen RGB con modelos Roboflow en paralelo (enfermedades + heridas).</li>
+        <li><strong>Datos:</strong> almacenamiento de imágenes (Cloudinary) e historial de escaneos (MongoDB).</li>
+        <li><strong>Salida:</strong> clasificación sano / sospechoso / crítico, confianza, síntomas y recomendaciones de apoyo (no sustituye criterio veterinario).</li>
+      </ul>
+    </div>
+
+    <h2>3. Alcance del acompañamiento técnico</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Ámbito</th>
+          <th>Actividades de acompañamiento</th>
+          <th>Resultado esperado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Arquitectura MVP</td>
+          <td>Revisión de flujo captura → API → IA → resultado; estabilidad de endpoints y despliegue en Render.</td>
+          <td>MVP operable y reproducible.</td>
+        </tr>
+        <tr>
+          <td>Calidad de salida</td>
+          <td>Revisión de etiquetas, umbrales de confianza, mensajes bilingües y disclaimer clínico.</td>
+          <td>Resultados comprensibles para demo y documentación.</td>
+        </tr>
+        <tr>
+          <td>Preparación de despliegue</td>
+          <td>Definición de requisitos para paso a prototipo Station (manga, RGB, FLIR, cómputo en sitio).</td>
+          <td>Hoja de ruta técnica clara hacia piloto.</td>
+        </tr>
+        <tr>
+          <td>Riesgos técnicos</td>
+          <td>Identificación de límites del MVP (fotos estáticas, térmica aún no en el loop de IA).</td>
+          <td>Expectativas alineadas con stakeholders.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>4. Modalidad de acompañamiento</h2>
+    <ul>
+      <li>Sesiones de revisión técnica sobre el MVP desplegado.</li>
+      <li>Validación de escenarios de prueba con imágenes de ganado.</li>
+      <li>Acompañamiento en documentación técnica y de avance del piloto de innovación abierta.</li>
+      <li>Orientación para el diseño del siguiente prototipo: <strong>CattleGuard Station</strong> (portal/manga + RGB + FLIR + API existente).</li>
+    </ul>
+
+    <h2>5. Condiciones técnicas de despliegue actuales</h2>
+    <ol>
+      <li>Despliegue cloud del backend y acceso web del frontend.</li>
+      <li>Flujo de escaneo funcional sin requerir hardware de manga en esta etapa.</li>
+      <li>Imagen térmica puede cargarse en el flujo, pero el análisis de IA actual se centra en RGB.</li>
+      <li>Uso previsto: demostración, pruebas controladas y preparación de piloto; no operación productiva masiva en rancho.</li>
+    </ol>
+
+    <div class="note">
+      <strong>Nota de etapa:</strong> el acompañamiento reconoce explícitamente que CattleGuard se encuentra en MVP. El “despliegue” de esta fase corresponde a la solución en nube y a la preparación técnica del prototipo de estación, no a un rollout industrial concluido.
+    </div>
+
+    <h2>6. Siguiente horizonte acompañado</h2>
+    <p>Hacia el prototipo de campo:</p>
+    <ul>
+      <li>Montaje conceptual de estación en manga/chute.</li>
+      <li>Integración de FLIR en el ciclo de decisión.</li>
+      <li>Cribado en dos capas (paso por portal + confirmación cercana).</li>
+      <li>Pruebas con usuarios ganaderos / aliados de piloto cuando haya acceso a sitio.</li>
+    </ul>
+
+    <div class="footer">
+      <div>
+        <strong>CattleGuard</strong> · change and code<br />
+        Roberto Aguirre Rodríguez · raguirre@changeandcode.com · +52 614 173 1455
+      </div>
+      <div>CT-2026-058 · Documento 1/3</div>
+    </div>
+  </div>
+</body>
+</html>
